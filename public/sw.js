@@ -1,8 +1,7 @@
-const CACHE_NAME = 'dropvault-pwa-v1';
+const CACHE_NAME = 'dropvault-pwa-v2';
 
 // Static assets to pre-cache on install
 const PRECACHE_ASSETS = [
-  '/',
   '/manifest.json',
   '/icon.svg',
   '/favicon.ico'
@@ -21,7 +20,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (key !== CACHE_NAME && key !== 'dropvault-images') {
             return caches.delete(key);
           }
         })
@@ -36,6 +35,11 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+
+  // Never intercept or cache Next.js dev/static chunks on localhost so CSS/JS always stay fresh
+  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
+    return;
+  }
 
   // For Amazon CDN images or image-proxy: Stale-while-revalidate for fast rendering
   if (url.pathname.startsWith('/api/image-proxy') || url.hostname.includes('media-amazon.com')) {

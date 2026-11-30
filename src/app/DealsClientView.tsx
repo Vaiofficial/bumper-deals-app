@@ -47,12 +47,22 @@ import {
   MessageCircle,
   HelpCircle,
   Clock,
-  Globe
+  Globe,
+  Mic,
+  MicOff
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { DealItem, CategoryId, BudgetFilter } from '@/types/deal';
 import { PriceHistoryModal } from '@/components/PriceHistoryModal';
 import { SavedCartDrawer } from '@/components/SavedCartDrawer';
+import { StoreLogo } from '@/components/StoreLogo';
+import { HomeCategoryShowcase } from '@/components/HomeCategoryShowcase';
+import { HomeCollectionContainers } from '@/components/HomeCollectionContainers';
+import { HomeSubcategoryDirectory } from '@/components/HomeSubcategoryDirectory';
+import { HomeBrandsMarquee } from '@/components/HomeBrandsMarquee';
+import { HomeFeedbackSection } from '@/components/HomeFeedbackSection';
+import { HomeFaqSection } from '@/components/HomeFaqSection';
 import { useSavedCart } from '@/context/SavedCartContext';
 import { injectAffiliateTag } from '@/lib/affiliate';
 
@@ -86,23 +96,57 @@ const QUICK_INTENTS = [
   { id: 'bank', label: 'Card Offers', icon: CreditCard },
 ];
 
+const SUPPORTED_PLATFORMS = [
+  { store: 'Amazon India', url: 'https://www.amazon.in' },
+  { store: 'Flipkart', url: 'https://www.flipkart.com' },
+  { store: 'Croma', url: 'https://www.croma.com' },
+  { store: 'Reliance Digital', url: 'https://www.reliancedigital.in' },
+  { store: 'Tata CLiQ', url: 'https://www.tatacliq.com' },
+  { store: 'Myntra', url: 'https://www.myntra.com' },
+  { store: 'Vijay Sales', url: 'https://www.vijaysales.com' },
+];
+
 interface DealsClientViewProps {
   initialDeals: DealItem[];
+  mode?: 'home' | 'deals';
+  initialCategory?: CategoryId;
+  initialIntent?: string;
+  initialQuery?: string;
 }
 
-export default function DealsClientView({ initialDeals }: DealsClientViewProps) {
+export default function DealsClientView({
+  initialDeals,
+  mode = 'home',
+  initialCategory = 'ALL',
+  initialIntent = 'all',
+  initialQuery = '',
+}: DealsClientViewProps) {
   const router = useRouter();
+  const { t, language } = useLanguage();
   const [deals, setDeals] = useState<DealItem[]>(initialDeals);
+  const [activePlatformIdx, setActivePlatformIdx] = useState(0);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState('');
   const [refreshing, setRefreshing] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<CategoryId>('ALL');
-  const [activeIntent, setActiveIntent] = useState<string>('all');
-  const [activeBudget, setActiveBudget] = useState<BudgetFilter>('ALL');
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [activeCategory, setActiveCategory] = useState<CategoryId>(initialCategory);
+  const [activeIntent, setActiveIntent] = useState<string>(initialIntent);
+  const [activeBudget, setActiveBudget] = useState<BudgetFilter>(
+    initialIntent === 'under-999'
+      ? 'UNDER_999'
+      : 'ALL'
+  );
   const [minDiscount, setMinDiscount] = useState<number>(0);
-  const [onlyVerifiedBrands, setOnlyVerifiedBrands] = useState<boolean>(false);
-  const [selectedDealType, setSelectedDealType] = useState<string>('ALL');
+  const [onlyVerifiedBrands, setOnlyVerifiedBrands] = useState<boolean>(initialIntent === 'verified');
+  const [selectedDealType, setSelectedDealType] = useState<string>(
+    initialIntent === 'lightning'
+      ? 'LIGHTNING_DEAL'
+      : initialIntent === 'loot'
+      ? 'PRICE_GLITCH'
+      : 'ALL'
+  );
   const [minRating, setMinRating] = useState<number>(0);
-  const [onlyBankOffers, setOnlyBankOffers] = useState<boolean>(false);
+  const [onlyBankOffers, setOnlyBankOffers] = useState<boolean>(initialIntent === 'bank');
   const [sortBy, setSortBy] = useState<'discount' | 'latest' | 'savings' | 'price-asc' | 'price-desc'>('discount');
   const [selectedDealForHistory, setSelectedDealForHistory] = useState<DealItem | null>(null);
   const [showCartDrawer, setShowCartDrawer] = useState(false);
@@ -451,6 +495,10 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
   const verifiedCount = useMemo(() => deals.filter((d) => d.isVerifiedBrand).length, [deals]);
   const couponCount = useMemo(() => deals.filter((d) => d.hasCoupon).length, [deals]);
   const bankOfferCount = useMemo(() => deals.filter((d) => d.bankOffer?.hasBankOffer).length, [deals]);
+  const totalLiveSavingsLakhs = useMemo(
+    () => (deals.reduce((acc, d) => acc + (d.savings || 0), 0) / 100000).toFixed(1),
+    [deals]
+  );
 
   // Pagination calculation
   const totalPages = Math.ceil(filteredDeals.length / DEALS_PER_PAGE) || 1;
@@ -464,6 +512,78 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
 
   const formatINR = (num: number) => '₹' + Math.round(num).toLocaleString('en-IN');
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActivePlatformIdx((prev) => (prev + 1) % SUPPORTED_PLATFORMS.length);
+    }, 2200);
+    return () => clearInterval(timer);
+  }, []);
+
+  const handleVoiceSearch = () => {
+    if (typeof window === 'undefined') return;
+    const win = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onstart: (() => void) | null;
+        onresult: ((e: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        maxAlternatives: number;
+        onstart: (() => void) | null;
+        onresult: ((e: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+      };
+    };
+
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setVoiceStatus(language === 'hi' ? 'वॉइस सर्च इस ब्राउज़र में उपलब्ध नहीं है' : 'Voice search not supported in this browser');
+      setTimeout(() => setVoiceStatus(''), 3000);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRec();
+      recognition.lang = language === 'hi' ? 'hi-IN' : 'en-IN';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        setIsListening(true);
+        setVoiceStatus(language === 'hi' ? 'सुन रहे हैं...' : 'Listening...');
+      };
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript || '';
+        if (transcript) {
+          setSearchQuery(transcript);
+        }
+      };
+      recognition.onerror = () => {
+        setIsListening(false);
+        setVoiceStatus(language === 'hi' ? 'आवाज़ नहीं मिली' : 'Could not hear clearly');
+        setTimeout(() => setVoiceStatus(''), 2500);
+      };
+      recognition.onend = () => {
+        setIsListening(false);
+        setVoiceStatus('');
+      };
+      recognition.start();
+    } catch {
+      setIsListening(false);
+    }
+  };
+
+  const activePlatform = SUPPORTED_PLATFORMS[activePlatformIdx];
+
   return (
     <div className="min-h-screen bg-stone-50 dark:bg-[#090D16] text-stone-900 dark:text-stone-100 font-sans selection:bg-orange-500/20 selection:text-orange-600 overflow-x-hidden">
       
@@ -471,10 +591,10 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
       <header className="sticky top-0 z-40 bg-stone-50/90 dark:bg-[#090D16]/90 backdrop-blur-xl border-b border-stone-200/80 dark:border-stone-800/80 transition-all">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           
-          {/* Top Row: Brand & Full-Width Predictive Search Bar */}
-          <div className="flex items-center gap-2.5 sm:gap-4 pt-2.5 sm:pt-3 pb-2">
+          {/* Top Row: Brand Logo (Left) & Page Navigations + Utilities (Right) */}
+          <div className="flex items-center justify-between gap-2.5 sm:gap-4 pt-2.5 sm:pt-3 pb-2 border-b border-stone-200/60 dark:border-stone-800/60">
             {/* Brand Mark */}
-            <a href="#top" className="flex items-center gap-2 shrink-0 group">
+            <Link href="/" className="flex items-center gap-2 shrink-0 group">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-stone-950 dark:bg-white text-white dark:text-stone-950 flex items-center justify-center shadow-md group-hover:bg-orange-600 dark:group-hover:bg-orange-500 transition-colors">
                 <Zap className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
               </div>
@@ -482,84 +602,67 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
                 <span className="font-extrabold tracking-tight text-base sm:text-xl text-stone-950 dark:text-white block leading-tight">
                   DropVault
                 </span>
-                <p className="hidden md:block text-[11px] font-mono text-stone-500 dark:text-stone-400 leading-tight mt-0.5">
-                  Real-Time Deal Intelligence Platform
-                </p>
               </div>
-            </a>
+            </Link>
 
-            {/* Predictive Search Bar with '/' Shortcut */}
-            <div className="relative flex-1 min-w-0">
-              <div className="relative flex items-center">
-                <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-400 absolute left-3 pointer-events-none" />
-                <input
-                  id="searchInput"
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search deals, brands, laptops..."
-                  className="w-full pl-8 sm:pl-10 pr-14 sm:pr-20 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm bg-white dark:bg-stone-900/90 border border-stone-200/90 dark:border-stone-800 text-stone-950 dark:text-stone-100 placeholder-stone-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-stone-950/10 dark:focus:ring-white/10 focus:border-stone-950 dark:focus:border-stone-600 transition-all"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    type="button"
-                    className="absolute right-2 sm:right-12 px-1.5 sm:px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-medium text-stone-500 hover:text-stone-950 dark:hover:text-white bg-stone-100 dark:bg-stone-800 transition"
-                  >
-                    Clear
-                  </button>
-                )}
-                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-mono text-stone-400 bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 absolute right-3">
-                  /
-                </kbd>
+            {/* Right: Navigation Links & Utilities */}
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <div className="flex items-center gap-1 p-1 rounded-2xl bg-stone-100/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800/90 overflow-x-auto no-scrollbar">
+                {/* All Deals Page link */}
+                <Link
+                  href="/deals"
+                  title="Browse all live deals"
+                  className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-all active:scale-95 shrink-0 ${
+                    mode === 'deals'
+                      ? 'bg-stone-950 dark:bg-white text-white dark:text-stone-950 shadow-xs'
+                      : 'text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 hover:text-stone-950 dark:hover:text-white'
+                  }`}
+                >
+                  <Flame className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                  <span>{language === 'hi' ? 'डील्स' : 'Deals'}</span>
+                </Link>
+
+                <div className="w-px h-4 bg-stone-200 dark:bg-stone-800 shrink-0" />
+
+                {/* Scan deals */}
+                <button
+                  onClick={triggerManualScan}
+                  disabled={refreshing}
+                  title="Refresh latest deals"
+                  className="inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 hover:text-stone-950 dark:hover:text-white transition-all active:scale-95 shrink-0 disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-orange-500' : 'text-stone-500 dark:text-stone-400'}`} />
+                  <span className="hidden sm:inline">{refreshing ? t.scanning : t.scan}</span>
+                </button>
+
+                <div className="w-px h-4 bg-stone-200 dark:bg-stone-800 shrink-0" />
+
+                {/* Global Price Finder link */}
+                <Link
+                  href="/tracker"
+                  title="Search lowest price across the web & track real price history"
+                  className="inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-xs transition-all active:scale-95 shrink-0"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-200 animate-pulse shrink-0" />
+                  <Globe className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t.globalPrice}</span>
+                </Link>
+
+                <div className="w-px h-4 bg-stone-200 dark:bg-stone-800 shrink-0" />
+
+                {/* Wishlist tracker link */}
+                <Link
+                  href="/wishlist"
+                  title="Wishlist Price Drop Tracker"
+                  className="inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 hover:text-stone-950 dark:hover:text-white transition-all active:scale-95 shrink-0"
+                >
+                  <Bookmark className="w-3.5 h-3.5 text-orange-500" />
+                  <span>{t.wishlist}</span>
+                </Link>
               </div>
-            </div>
-          </div>
 
-          {/* Second Row: Unified Command & Utility Bar */}
-          <div className="flex items-center justify-between gap-2 pb-2.5 pt-1 border-b border-stone-200/60 dark:border-stone-800/60">
-            {/* Left: Primary Navigation & Deal Tools */}
-            <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-stone-100/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800/90 overflow-x-auto no-scrollbar">
-              {/* Scan deals */}
-              <button
-                onClick={triggerManualScan}
-                disabled={refreshing}
-                title="Refresh latest deals"
-                className="inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 hover:text-stone-950 dark:hover:text-white transition-all active:scale-95 shrink-0 disabled:opacity-60"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-orange-500' : 'text-stone-500 dark:text-stone-400'}`} />
-                <span>{refreshing ? 'Scanning...' : 'Scan'}</span>
-              </button>
-
-              <div className="w-px h-4 bg-stone-200 dark:bg-stone-800 shrink-0" />
-
-              {/* Global Price Finder link */}
-              <Link
-                href="/tracker"
-                title="Search lowest price across the web & track real price history"
-                className="inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-xs transition-all active:scale-95 shrink-0"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-200 animate-pulse shrink-0" />
-                <Globe className="w-3.5 h-3.5 shrink-0" />
-                <span>Global Price</span>
-              </Link>
-
-              <div className="w-px h-4 bg-stone-200 dark:bg-stone-800 shrink-0" />
-
-              {/* Wishlist tracker link */}
-              <Link
-                href="/wishlist"
-                title="Wishlist Price Drop Tracker"
-                className="inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 hover:text-stone-950 dark:hover:text-white transition-all active:scale-95 shrink-0"
-              >
-                <Bookmark className="w-3.5 h-3.5 text-orange-500" />
-                <span>Wishlist</span>
-              </Link>
-            </div>
-
-            {/* Right: Utilities & Vault Bag */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <div className="hidden xs:flex sm:flex items-center p-1 rounded-2xl bg-stone-100/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800/90">
+              {/* Utilities & Vault Bag */}
+              <div className="hidden xs:flex sm:flex items-center p-1 rounded-2xl bg-stone-100/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800/90 shrink-0">
                 <button
                   onClick={toggleTheme}
                   title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
@@ -576,14 +679,13 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
                 </button>
               </div>
 
-              {/* Express Vault Bag Button */}
               <button
                 onClick={() => setShowCartDrawer(true)}
                 type="button"
-                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 sm:px-3.5 rounded-2xl bg-stone-950 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-stone-950 text-xs font-semibold shadow-sm transition-all active:scale-[0.98]"
+                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 sm:px-3.5 rounded-2xl bg-stone-950 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-stone-950 text-xs font-semibold shadow-sm transition-all active:scale-[0.98] shrink-0"
               >
                 <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                <span className="font-bold hidden sm:inline">Bag</span>
+                <span className="font-bold hidden md:inline">{t.bag}</span>
                 <span className="inline-flex items-center justify-center min-w-[18px] h-4.5 px-1 rounded-full text-[10px] font-mono font-bold bg-orange-600 text-white tabular-nums shrink-0">
                   {cart.length}
                 </span>
@@ -591,31 +693,105 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
             </div>
           </div>
 
-          {/* Third Row: Quick-Intent Filter Pills */}
-          <nav aria-label="Quick Intent Filters" className="flex items-center gap-2 overflow-x-auto pb-3 pt-0.5 no-scrollbar">
-            {QUICK_INTENTS.map((intent) => {
-              const Icon = intent.icon;
-              const isSelected = activeIntent === intent.id;
-              return (
-                <button
-                  key={intent.id}
-                  onClick={() => handleSelectIntent(intent.id)}
-                  type="button"
-                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shadow-xs ${
-                    isSelected
-                      ? 'bg-stone-950 dark:bg-white text-white dark:text-stone-950 shadow-sm'
-                      : 'bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200/90 dark:border-stone-800'
-                  }`}
-                >
-                  {intent.hasPulse && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  )}
-                  {Icon && <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-orange-400 dark:text-orange-600' : 'text-orange-500'}`} />}
-                  <span>{intent.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          {/* Second Row: Full-Width Predictive Search with Cycling Platform Logos + Audio Search */}
+          <div className="flex items-center gap-2 py-2.5">
+            <div className="relative flex-1 min-w-0">
+              <div className="relative flex items-center">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3.5 pointer-events-none" />
+                <input
+                  id="searchInput"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && mode === 'home' && searchQuery.trim()) {
+                      e.preventDefault();
+                      router.push(`/deals?q=${encodeURIComponent(searchQuery.trim())}`);
+                    }
+                  }}
+                  placeholder={t.searchPlaceholder}
+                  className="w-full pl-10 pr-28 sm:pr-56 py-2.5 rounded-2xl text-xs sm:text-sm bg-white dark:bg-stone-900/95 border border-stone-200/90 dark:border-stone-800 text-stone-950 dark:text-stone-100 placeholder-stone-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-stone-950/10 dark:focus:ring-white/10 focus:border-stone-950 dark:focus:border-stone-600 transition-all"
+                />
+
+                {/* Inside Search: Cycling "Supports <Logo>" Pill (visible when input is empty) */}
+                {!searchQuery && (
+                  <div className="hidden sm:flex items-center gap-1.5 absolute right-10 pointer-events-none select-none px-2 py-1 rounded-xl bg-stone-100/90 dark:bg-stone-800/80 border border-stone-200/70 dark:border-stone-700/70">
+                    <span className="text-[10px] font-mono text-stone-500 dark:text-stone-400">
+                      {language === 'hi' ? 'समर्थित:' : 'Supports'}
+                    </span>
+                    <StoreLogo
+                      key={activePlatform.store}
+                      store={activePlatform.store}
+                      url={activePlatform.url}
+                      size="sm"
+                    />
+                    <span className="text-[11px] font-semibold text-stone-700 dark:text-stone-200 min-w-[78px] truncate">
+                      {activePlatform.store}
+                    </span>
+                  </div>
+                )}
+
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    type="button"
+                    className="absolute right-2 sm:right-10 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-medium text-stone-500 hover:text-stone-950 dark:hover:text-white bg-stone-100 dark:bg-stone-800 transition"
+                  >
+                    {t.clear}
+                  </button>
+                )}
+
+                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-mono text-stone-400 bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 absolute right-3">
+                  /
+                </kbd>
+              </div>
+            </div>
+
+            {/* Right-side Audio / Voice Search Button */}
+            <button
+              type="button"
+              onClick={handleVoiceSearch}
+              title={language === 'hi' ? 'आवाज़ से खोजें' : 'Search by voice'}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-2xl text-xs font-bold border transition-all active:scale-95 shrink-0 shadow-sm ${
+                isListening
+                  ? 'bg-rose-600 text-white border-rose-500 animate-pulse'
+                  : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-200 border-stone-200/90 dark:border-stone-800 hover:border-orange-500/40 hover:text-orange-600 dark:hover:text-orange-400'
+              }`}
+            >
+              {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              <span className="hidden md:inline">
+                {voiceStatus || (language === 'hi' ? 'वॉइस सर्च' : 'Voice')}
+              </span>
+            </button>
+          </div>
+
+          {/* Third Row: Quick-Intent Filter Pills (shown on Deals page; Home has dedicated showcase filters) */}
+          {mode === 'deals' && (
+            <nav aria-label="Quick Intent Filters" className="flex items-center gap-2 overflow-x-auto pb-3 pt-0.5 no-scrollbar">
+              {QUICK_INTENTS.map((intent) => {
+                const Icon = intent.icon;
+                const isSelected = activeIntent === intent.id;
+                return (
+                  <button
+                    key={intent.id}
+                    onClick={() => handleSelectIntent(intent.id)}
+                    type="button"
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shadow-xs ${
+                      isSelected
+                        ? 'bg-stone-950 dark:bg-white text-white dark:text-stone-950 shadow-sm'
+                        : 'bg-white dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200/90 dark:border-stone-800'
+                    }`}
+                  >
+                    {intent.hasPulse && (
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    )}
+                    {Icon && <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-orange-400 dark:text-orange-600' : 'text-orange-500'}`} />}
+                    <span>{t.intents[intent.id] || intent.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
         </div>
       </header>
 
@@ -625,7 +801,269 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
           DropVault: Live Amazon India Deals, Discount Offers, Coupons & 90-Day Price Tracker
         </h1>
 
-        {/* METRIC HIGHLIGHTS CARDS (DropVault Bento Stat Cards - Strictly 4 in a single horizontal row) */}
+        {mode === 'home' ? (
+          <>
+            {/* EDITORIAL WELCOME BANNER */}
+        <section
+          aria-label="Welcome"
+          className="relative overflow-hidden rounded-3xl bg-white/80 dark:bg-stone-900/70 border border-stone-200/90 dark:border-stone-800/90 px-5 py-6 sm:px-8 sm:py-8 mb-6 shadow-vault animate-in fade-in slide-in-from-bottom-2 duration-500"
+        >
+          {/* Minimal ambient glow */}
+          <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-orange-500/10 dark:bg-orange-500/15 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-20 left-1/3 w-56 h-56 rounded-full bg-emerald-500/10 dark:bg-emerald-500/10 blur-3xl pointer-events-none" />
+
+          <div className="relative z-10 flex flex-col items-center text-center">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800/90 border border-stone-200/80 dark:border-stone-700/80 text-xs font-medium text-stone-600 dark:text-stone-300 mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span>{language === 'hi' ? 'प्राइस ड्रॉप्स, हिस्ट्री और ट्रैकर' : 'Price Drops, History and Tracker'}</span>
+            </div>
+
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-stone-950 dark:text-white leading-[1.08]">
+              {language === 'hi' ? (
+                <>
+                  <span className="bg-gradient-to-r from-orange-600 via-amber-500 to-emerald-600 dark:from-orange-400 dark:via-amber-300 dark:to-emerald-400 bg-clip-text text-transparent">
+                    DropVault
+                  </span>{' '}
+                  में आपका स्वागत है
+                </>
+              ) : (
+                <>
+                  Welcome to{' '}
+                  <span className="bg-gradient-to-r from-orange-600 via-amber-500 to-emerald-600 dark:from-orange-400 dark:via-amber-300 dark:to-emerald-400 bg-clip-text text-transparent">
+                    DropVault
+                  </span>
+                </>
+              )}
+            </h2>
+
+            <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-2.5 max-w-xl mx-auto">
+              {language === 'hi'
+                ? 'वेरिफाइड प्राइस ड्रॉप्स, क्रॉस-स्टोर तुलना और रियल प्राइस हिस्ट्री — सब एक ही जगह।'
+                : 'Verified price drops, cross-store comparison & real price history — all in one place.'}
+            </p>
+          </div>
+        </section>
+
+        {/* PLATFORM FEATURES SHOWCASE (4 Graphical Cards) */}
+        <section aria-label="Platform Features" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          {/* Card 1: Global Lowest Price */}
+          <Link
+            href="/tracker"
+            className="group rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-vault hover:shadow-vault-hover hover:-translate-y-1 hover:border-emerald-500/40 transition-all duration-300 flex flex-col"
+          >
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
+              <img
+                src="/features/price-tracker.jpg"
+                alt="Global Lowest Price Finder"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/60 backdrop-blur-md text-emerald-300 border border-emerald-500/30">
+                {language === 'hi' ? '20+ स्टोर्स' : '20+ Stores'}
+              </span>
+            </div>
+            <div className="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 className="font-extrabold text-sm text-stone-950 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                  {language === 'hi' ? 'ग्लोबल सबसे कम कीमत' : 'Global Lowest Price'}
+                </h3>
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                  {language === 'hi'
+                    ? 'Amazon, Flipkart, Croma और 20+ स्टोर्स पर किसी भी प्रोडक्ट की सबसे कम कीमत खोजें।'
+                    : 'Compare any product across Amazon, Flipkart, Croma & 20+ stores in seconds.'}
+                </p>
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                {language === 'hi' ? 'अभी खोजें →' : 'Explore Tracker →'}
+              </span>
+            </div>
+          </Link>
+
+          {/* Card 2: In-Depth Price History */}
+          <Link
+            href="/tracker"
+            className="group rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-vault hover:shadow-vault-hover hover:-translate-y-1 hover:border-amber-500/40 transition-all duration-300 flex flex-col"
+          >
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
+              <img
+                src="/features/price-history.jpg"
+                alt="Price History & Buy Timing"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/60 backdrop-blur-md text-amber-300 border border-amber-500/30">
+                1M • 3M • 6M
+              </span>
+            </div>
+            <div className="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 className="font-extrabold text-sm text-stone-950 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                  {language === 'hi' ? 'गहन प्राइस हिस्ट्री' : 'In-Depth Price History'}
+                </h3>
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                  {language === 'hi'
+                    ? '1M / 3M / 6M प्राइस ग्राफ, बैंक ऑफर कीमत और खरीदने का सही समय देखें।'
+                    : 'Inspect 1M/3M/6M price curves, effective card discounts & buy-now timing.'}
+                </p>
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                {language === 'hi' ? 'हिस्ट्री देखें →' : 'View Analytics →'}
+              </span>
+            </div>
+          </Link>
+
+          {/* Card 3: Verified Flash & Glitch Drops */}
+          <button
+            type="button"
+            onClick={() => {
+              handleSelectIntent('loot');
+              document.getElementById('deals-grid')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="group text-left rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-vault hover:shadow-vault-hover hover:-translate-y-1 hover:border-orange-500/40 transition-all duration-300 flex flex-col"
+          >
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
+              <img
+                src="/features/flash-drops.jpg"
+                alt="Verified Flash Drops & Glitches"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/60 backdrop-blur-md text-orange-300 border border-orange-500/30">
+                {language === 'hi' ? '80%+ ऑफ' : '80%+ Glitches'}
+              </span>
+            </div>
+            <div className="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 className="font-extrabold text-sm text-stone-950 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+                  {language === 'hi' ? 'वेरिफाइड फ्लैश और ग्लिच डील्स' : 'Verified Flash & Glitches'}
+                </h3>
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                  {language === 'hi'
+                    ? 'हर घंटे अपडेट होने वाली लाइटनिंग डील्स, प्राइस ग्लिच और टॉप ब्रांड ऑफर्स।'
+                    : 'Hourly curated lightning deals, 80%+ error drops & verified brand offers.'}
+                </p>
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-orange-600 dark:text-orange-400">
+                {language === 'hi' ? 'ग्लिच देखें →' : 'Filter Glitches →'}
+              </span>
+            </div>
+          </button>
+
+          {/* Card 4: Smart Wishlist & Alerts */}
+          <Link
+            href="/wishlist"
+            className="group rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-vault hover:shadow-vault-hover hover:-translate-y-1 hover:border-rose-500/40 transition-all duration-300 flex flex-col"
+          >
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
+              <img
+                src="/features/price-alerts.jpg"
+                alt="Smart Wishlist & Price Alerts"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/60 backdrop-blur-md text-amber-200 border border-amber-400/30">
+                {language === 'hi' ? 'टारगेट अलर्ट' : 'Target Alerts'}
+              </span>
+            </div>
+            <div className="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 className="font-extrabold text-sm text-stone-950 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors">
+                  {language === 'hi' ? 'स्मार्ट विशलिस्ट और अलर्ट' : 'Smart Wishlist & Alerts'}
+                </h3>
+                <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 line-clamp-2">
+                  {language === 'hi'
+                    ? 'किसी भी प्रोडक्ट के लिए टारगेट कीमत सेट करें और कीमत गिरने पर तुरंत जानें।'
+                    : 'Set custom target prices on any product and spot drops the moment they hit.'}
+                </p>
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 dark:text-rose-400">
+                {language === 'hi' ? 'विशलिस्ट खोलें →' : 'Open Wishlist →'}
+              </span>
+            </div>
+          </Link>
+        </section>
+
+        {/* REAL, VERIFIABLE TRUST STRIP & LIVE STORE COVERAGE */}
+        <section
+          aria-label="Live Platform Trust Metrics"
+          className="rounded-3xl bg-white dark:bg-stone-900/90 border border-stone-200/90 dark:border-stone-800 p-4 sm:p-6 mb-8 shadow-vault"
+        >
+          {/* Top: Live Store Coverage Pills */}
+          <div className="flex flex-wrap items-center justify-center gap-2 pb-4 mb-5 border-b border-stone-200/70 dark:border-stone-800/80">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-stone-400 mr-1">
+              {language === 'hi' ? 'लाइव तुलना:' : 'Test live across:'}
+            </span>
+            {[
+              { store: 'Amazon India', url: 'https://www.amazon.in' },
+              { store: 'Flipkart', url: 'https://www.flipkart.com' },
+              { store: 'Croma', url: 'https://www.croma.com' },
+              { store: 'Reliance Digital', url: 'https://www.reliancedigital.in' },
+              { store: 'Tata CLiQ', url: 'https://www.tatacliq.com' },
+              { store: 'Vijay Sales', url: 'https://www.vijaysales.com' },
+              { store: 'JioMart', url: 'https://www.jiomart.com' },
+              { store: 'Myntra', url: 'https://www.myntra.com' },
+              { store: 'Snapdeal', url: 'https://www.snapdeal.com' },
+            ].map((item) => (
+              <Link
+                key={item.store}
+                href="/tracker"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-50 dark:bg-stone-950/70 border border-stone-200/80 dark:border-stone-800 hover:border-emerald-500/40 text-[11px] font-semibold text-stone-700 dark:text-stone-300 transition"
+              >
+                <StoreLogo store={item.store} url={item.url} size="sm" />
+                <span>{item.store}</span>
+              </Link>
+            ))}
+          </div>
+
+          {/* Bottom: Single-Line Dark Green Color-Effect Trust Ticker */}
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-950 via-green-900 to-emerald-950 border border-emerald-700/50 px-4 py-3.5 shadow-md">
+            <div className="absolute inset-0 bg-gradient-to-r from-emerald-500/10 via-lime-400/10 to-teal-400/10 pointer-events-none" />
+            <div className="relative z-10 flex items-center justify-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar whitespace-nowrap font-mono text-xs sm:text-sm font-bold tracking-wide">
+              <span className="text-emerald-500/70 select-none">•••••</span>
+              <span className="text-emerald-300">
+                <span className="text-white font-black">
+                  {deals.length >= 1000 ? `${Math.floor(deals.length / 1000)}K+` : `${deals.length}+`}
+                </span>{' '}
+                {language === 'hi' ? 'डील्स' : 'Deals'}
+              </span>
+              <span className="text-emerald-500/70 select-none">•••••</span>
+              <span className="text-lime-300">
+                <span className="text-amber-300 font-black">
+                  ₹{Math.round(Number(totalLiveSavingsLakhs))}{language === 'hi' ? ' लाख+' : 'Lakhs+'}
+                </span>{' '}
+                {language === 'hi' ? 'बचत' : 'Savings'}
+              </span>
+              <span className="text-emerald-500/70 select-none">••••</span>
+              <span className="text-teal-200">
+                <span className="text-white font-black">20+</span>{' '}
+                {language === 'hi' ? 'स्टोर्स' : 'Stores'}
+              </span>
+              <span className="text-emerald-500/70 select-none">•••••</span>
+              <span className="bg-gradient-to-r from-emerald-200 via-lime-200 to-amber-200 bg-clip-text text-transparent font-extrabold">
+                {language === 'hi' ? '6M हिस्ट्री और ट्रैकर' : '6M History & Tracker'}
+              </span>
+              <span className="text-emerald-500/70 select-none">•••••••</span>
+            </div>
+          </div>
+        </section>
+
+            {/* HOME CATEGORY SHOWCASE (12+ Calm Pastel Cards + View More + View All Deals) */}
+            <HomeCategoryShowcase deals={deals} />
+
+            {/* 10 CALM DARK-GREEN COLLECTION CONTAINERS (5 Products Each) */}
+            <HomeCollectionContainers deals={deals} />
+
+            {/* 10 SOFT GREY SUBCATEGORY DIRECTORY CONTAINERS (6 Subcategories Each) */}
+            <HomeSubcategoryDirectory deals={deals} />
+
+            {/* ANIMATED BRAND NETWORK MARQUEE (All Top Brands + Category Tabs) */}
+            <HomeBrandsMarquee />
+
+            {/* USER FEEDBACKS & COMMUNITY LOVE */}
+            <HomeFeedbackSection />
+
+            {/* FREQUENTLY ASKED QUESTIONS */}
+            <HomeFaqSection />
+          </>
+        ) : (
+          <>
+            {/* METRIC HIGHLIGHTS CARDS (DropVault Bento Stat Cards - Strictly 4 in a single horizontal row) */}
         <div className="grid grid-cols-4 gap-2 sm:gap-4 mb-8 w-full" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
           {/* Card 1: All Verified Deals */}
           <button
@@ -642,7 +1080,7 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
             }`}
           >
             <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 mb-1.5 sm:mb-2 w-full">
-              <span className="text-[10px] sm:text-xs font-semibold tracking-wide truncate">All Drops</span>
+              <span className="text-[10px] sm:text-xs font-semibold tracking-wide truncate">{t.metrics.allDrops}</span>
               <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-stone-100 dark:bg-stone-800 flex items-center justify-center text-stone-950 dark:text-white shrink-0">
                 <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-500" />
               </div>
@@ -650,7 +1088,7 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
             <div className="text-lg sm:text-3xl font-extrabold font-mono text-stone-950 dark:text-white tabular-nums">
               {deals.length}
             </div>
-            <p className="hidden md:block text-[11px] font-mono text-stone-400 dark:text-stone-500 mt-1 truncate">Live active in database</p>
+            <p className="hidden md:block text-[11px] font-mono text-stone-400 dark:text-stone-500 mt-1 truncate">{t.metrics.allDropsSub}</p>
           </button>
 
           {/* Card 2: Verified Brands */}
@@ -671,7 +1109,7 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
             }`}
           >
             <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 mb-1.5 sm:mb-2 w-full">
-              <span className="text-[10px] sm:text-xs font-semibold tracking-wide truncate">Verified</span>
+              <span className="text-[10px] sm:text-xs font-semibold tracking-wide truncate">{t.metrics.verified}</span>
               <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400" />
               </div>
@@ -680,7 +1118,7 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
               {verifiedCount}
             </div>
             <p className="hidden md:block text-[11px] font-mono text-emerald-600/80 dark:text-emerald-400/80 mt-1 truncate">
-              {onlyVerifiedBrands ? '✓ Filter active' : 'Top brand certified'}
+              {onlyVerifiedBrands ? '✓ Filter active' : t.metrics.verifiedSub}
             </p>
           </button>
 
@@ -702,7 +1140,7 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
             }`}
           >
             <div className="flex items-center justify-between text-amber-700 dark:text-amber-400 mb-1.5 sm:mb-2 w-full">
-              <span className="text-[10px] sm:text-xs font-semibold tracking-wide truncate">Coupons</span>
+              <span className="text-[10px] sm:text-xs font-semibold tracking-wide truncate">{t.metrics.coupons}</span>
               <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
                 <Ticket className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-400" />
               </div>
@@ -733,7 +1171,7 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
             }`}
           >
             <div className="flex items-center justify-between text-red-600 dark:text-red-400 mb-1.5 sm:mb-2 w-full">
-              <span className="text-[10px] sm:text-xs font-semibold tracking-wide truncate">Glitches</span>
+              <span className="text-[10px] sm:text-xs font-semibold tracking-wide truncate">{t.metrics.glitches}</span>
               <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-red-500/10 flex items-center justify-center shrink-0">
                 <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-red-500 fill-red-500" />
               </div>
@@ -958,7 +1396,7 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
                 }`}
               >
                 <Icon className={`w-4 h-4 ${isActive ? 'text-orange-400 dark:text-orange-600' : 'text-stone-500'}`} />
-                <span>{cat.label}</span>
+                <span>{t.categories[cat.id] || cat.label}</span>
               </button>
             );
           })}
@@ -1526,133 +1964,163 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
             </div>
           </div>
         </section>
+          </>
+        )}
       </main>
 
-      {/* 7. DROPVAULT PLATFORM FOOTER & AFFILIATE DISCLOSURE */}
-      <footer className="border-t border-stone-200/90 dark:border-stone-800/80 bg-white dark:bg-[#070A11] mt-16 pt-12 pb-16">
+      {/* 7. MODERN DROPVAULT PLATFORM FOOTER */}
+      <footer className="border-t border-stone-200/90 dark:border-stone-800/80 bg-white dark:bg-[#070A11] mt-16 pt-12 pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-12 border-b border-stone-200/80 dark:border-stone-800">
-            {/* Col 1: Platform Brand & Mission (5 cols) */}
-            <div className="md:col-span-5 space-y-3.5">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-stone-950 dark:bg-white text-white dark:text-stone-950 flex items-center justify-center shadow-sm">
+          {/* Top Mini CTA Strip */}
+          <div className="rounded-3xl bg-gradient-to-r from-stone-950 via-stone-900 to-emerald-950 text-white p-5 sm:p-7 mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-stone-800 shadow-lg">
+            <div>
+              <h3 className="text-lg sm:text-xl font-black tracking-tight">
+                {language === 'hi'
+                  ? 'कभी भी ज़्यादा कीमत न चुकाएं।'
+                  : 'Never overpay for a product again.'}
+              </h3>
+              <p className="text-xs text-stone-300 mt-1">
+                {language === 'hi'
+                  ? '20+ भारतीय स्टोर्स पर कीमतें तुलना करें और 6 महीने की रियल हिस्ट्री ट्रैक करें।'
+                  : 'Compare live prices across 20+ Indian stores and track real 6-month price history.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                href="/tracker"
+                className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-extrabold transition"
+              >
+                {language === 'hi' ? 'ग्लोबल प्राइस खोजें' : 'Global Price Finder'}
+              </Link>
+              <Link
+                href="/deals"
+                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-bold transition"
+              >
+                {language === 'hi' ? 'लाइव डील्स देखें' : 'Browse Live Deals'}
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-8 pb-10 border-b border-stone-200/80 dark:border-stone-800">
+            {/* Col 1: Brand & Live Status (4 cols) */}
+            <div className="md:col-span-4 space-y-3.5">
+              <Link href="/" className="inline-flex items-center gap-2.5 group">
+                <div className="w-9 h-9 rounded-xl bg-stone-950 dark:bg-white text-white dark:text-stone-950 flex items-center justify-center shadow-sm group-hover:bg-orange-600 transition-colors">
                   <Zap className="w-4 h-4 fill-current" />
                 </div>
-                <span className="font-extrabold text-lg tracking-tight text-stone-950 dark:text-white">
+                <span className="font-black text-xl tracking-tight text-stone-950 dark:text-white">
                   DropVault
                 </span>
-              </div>
-              <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed max-w-sm">
-                DropVault is a real-time price intelligence engine that continuously audits Amazon India for verified lightning deals, genuine 90-day price drops, and clearance price glitches.
+              </Link>
+              <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed max-w-xs">
+                {language === 'hi'
+                  ? 'रियल-टाइम डील रडार, क्रॉस-स्टोर प्राइस तुलना और 6 महीने की प्राइस हिस्ट्री ट्रैकिंग।'
+                  : 'Real-time deal radar, cross-store price comparison & 6-month historical price tracking for Indian shoppers.'}
               </p>
               <div className="flex items-center gap-2 pt-1">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-mono font-semibold">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Auto-Auditing Active
-                </span>
-                <span className="text-xs text-stone-400 font-mono">
-                  Every 4 Hours
+                  {language === 'hi' ? 'ऑटो-ऑडिट सक्रिय' : 'Auto-Auditing Active'}
                 </span>
               </div>
             </div>
 
-            {/* Col 2: Fast Navigation (3 cols) */}
-            <div className="md:col-span-3 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-stone-950 dark:text-white font-mono">
-                Curated Feeds
+            {/* Col 2: Explore Tools (2 cols) */}
+            <div className="md:col-span-2 space-y-3">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-stone-950 dark:text-white font-mono">
+                {language === 'hi' ? 'टूल्स' : 'Platform'}
               </h4>
               <ul className="space-y-2 text-xs text-stone-600 dark:text-stone-400 font-medium">
                 <li>
-                  <button
-                    onClick={() => {
-                      setSelectedDealType('PRICE_GLITCH');
-                      setActiveIntent('loot');
-                      window.scrollTo({ top: 600, behavior: 'smooth' });
-                    }}
-                    className="hover:text-orange-600 dark:hover:text-orange-400 transition"
-                  >
-                    🔥 Price Glitches (80%+ Off)
-                  </button>
+                  <Link href="/" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition">
+                    {language === 'hi' ? 'होम' : 'Home'}
+                  </Link>
                 </li>
                 <li>
-                  <button
-                    onClick={() => {
-                      setSelectedDealType('LIGHTNING_DEAL');
-                      setActiveIntent('lightning');
-                      window.scrollTo({ top: 600, behavior: 'smooth' });
-                    }}
-                    className="hover:text-orange-600 dark:hover:text-orange-400 transition"
-                  >
-                    ⚡ Lightning Flash Drops
-                  </button>
+                  <Link href="/deals" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition">
+                    {language === 'hi' ? 'सभी लाइव डील्स' : 'All Live Deals'}
+                  </Link>
                 </li>
                 <li>
-                  <button
-                    onClick={() => {
-                      setOnlyVerifiedBrands(true);
-                      setActiveIntent('verified');
-                      window.scrollTo({ top: 600, behavior: 'smooth' });
-                    }}
-                    className="hover:text-orange-600 dark:hover:text-orange-400 transition"
-                  >
-                    🛡️ Verified Brands Only
-                  </button>
+                  <Link href="/tracker" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition">
+                    {language === 'hi' ? 'ग्लोबल प्राइस ट्रैकर' : 'Global Price Tracker'}
+                  </Link>
                 </li>
                 <li>
-                  <button
-                    onClick={() => {
-                      setSelectedDealType('COUPON');
-                      window.scrollTo({ top: 600, behavior: 'smooth' });
-                    }}
-                    className="hover:text-orange-600 dark:hover:text-orange-400 transition"
-                  >
-                    🎟️ Extra Checkbox Coupons
-                  </button>
+                  <Link href="/wishlist" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition">
+                    {language === 'hi' ? 'स्मार्ट विशलिस्ट' : 'Smart Wishlist'}
+                  </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Col 3: Community & Shortcuts (4 cols) */}
-            <div className="md:col-span-4 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-stone-950 dark:text-white font-mono">
-                Platform Shortcuts
+            {/* Col 3: Curated Feeds (3 cols) */}
+            <div className="md:col-span-3 space-y-3">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-stone-950 dark:text-white font-mono">
+                {language === 'hi' ? 'लोकप्रिय फ़ीड्स' : 'Curated Feeds'}
+              </h4>
+              <ul className="space-y-2 text-xs text-stone-600 dark:text-stone-400 font-medium">
+                <li>
+                  <Link href="/deals?intent=loot" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
+                    🔥 {language === 'hi' ? 'प्राइस ग्लिच (80%+ छूट)' : 'Price Glitches (80%+ Off)'}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/deals?intent=lightning" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
+                    ⚡ {language === 'hi' ? 'लाइटनिंग फ्लैश ड्रॉप्स' : 'Lightning Flash Drops'}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/deals?intent=verified" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
+                    🛡️ {language === 'hi' ? 'वेरिफाइड ब्रांड्स' : 'Verified Brands Only'}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/deals?intent=bank" className="hover:text-orange-600 dark:hover:text-orange-400 transition">
+                    💳 {language === 'hi' ? 'बैंक और कार्ड ऑफर्स' : 'Bank & Card Offers'}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Col 4: Quick Shortcuts (3 cols) */}
+            <div className="md:col-span-3 space-y-3">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-stone-950 dark:text-white font-mono">
+                {language === 'hi' ? 'शॉर्टकट्स' : 'Shortcuts'}
               </h4>
               <div className="space-y-2 text-xs text-stone-600 dark:text-stone-400">
-                <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
-                  <span>Quick Search Anywhere</span>
+                <div className="flex items-center justify-between p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
+                  <span>{language === 'hi' ? 'त्वरित खोज' : 'Quick Search'}</span>
                   <kbd className="px-2 py-0.5 rounded-md bg-white dark:bg-stone-800 border border-stone-200 dark:border-stone-700 font-mono text-[10px] text-stone-500 font-bold">
                     /
                   </kbd>
                 </div>
-                <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
-                  <span>90-Day Trend Inspector</span>
-                  <span className="text-[11px] font-mono text-emerald-600 font-semibold">Click Any Deal</span>
-                </div>
-                <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
-                  <span>Wishlist Price Tracker</span>
-                  <Link
-                    href="/wishlist"
-                    className="text-[11px] font-mono text-orange-600 dark:text-orange-400 font-semibold hover:underline"
-                  >
-                    Open Tracker →
-                  </Link>
-                </div>
+                <Link
+                  href="/tracker"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800 hover:border-emerald-500/40 transition"
+                >
+                  <span>{language === 'hi' ? 'प्राइस हिस्ट्री' : 'Price History'}</span>
+                  <span className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                    1M • 3M • 6M →
+                  </span>
+                </Link>
               </div>
             </div>
           </div>
 
           {/* Bottom Row: Official Amazon Associates Disclosure */}
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <p className="text-[11px] text-stone-400 dark:text-stone-500 max-w-2xl leading-relaxed font-mono">
-              <strong>Affiliate Disclosure:</strong> DropVault is a participant in the Amazon Services LLC Associates Program, an affiliate advertising program designed to provide a means for sites to earn advertising fees by advertising and linking to Amazon.in. Product prices and availability are accurate as of the date/time indicated and are subject to change.
+              <strong>Affiliate Disclosure:</strong> DropVault participates in affiliate advertising programs including Amazon Associates. Product prices and availability are subject to change on merchant sites.
             </p>
 
             <div className="flex items-center gap-4 text-xs font-mono text-stone-400 dark:text-stone-500 shrink-0">
               <button
+                type="button"
                 onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 className="hover:text-stone-950 dark:hover:text-white transition font-semibold"
               >
-                Back to Top ↑
+                {language === 'hi' ? 'ऊपर जाएं ↑' : 'Back to Top ↑'}
               </button>
               <span>•</span>
               <span>© {new Date().getFullYear()} DropVault</span>

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SavedCartProvider } from "@/context/SavedCartContext";
 import { ThemeProvider } from "@/context/ThemeContext";
+import { LanguageProvider } from "@/context/LanguageContext";
+import { TopUtilityBar } from "@/components/TopUtilityBar";
 import { Analytics } from "@vercel/analytics/next";
 
 const APP_URL = "https://bumper-deals-app.vercel.app";
@@ -208,9 +210,12 @@ export default function RootLayout({
         suppressHydrationWarning
       >
         <ThemeProvider>
-          <SavedCartProvider>
-            {children}
-          </SavedCartProvider>
+          <LanguageProvider>
+            <SavedCartProvider>
+              <TopUtilityBar />
+              {children}
+            </SavedCartProvider>
+          </LanguageProvider>
         </ThemeProvider>
         <Analytics />
       </body>

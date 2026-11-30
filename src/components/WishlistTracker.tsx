@@ -4,8 +4,10 @@ import React, { useState, useEffect } from 'react';
 import { Bookmark, Plus, Trash2, ExternalLink, CheckCircle, RefreshCw, BellRing } from 'lucide-react';
 import { WishlistItem } from '@/types/deal';
 import { injectAffiliateTag } from '@/lib/affiliate';
+import { useLanguage } from '@/context/LanguageContext';
 
 export function WishlistTracker() {
+  const { t } = useLanguage();
   const [items, setItems] = useState<WishlistItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [urlOrAsin, setUrlOrAsin] = useState('');
@@ -76,12 +78,12 @@ export function WishlistTracker() {
           </div>
           <div>
             <h2 className="font-extrabold text-base text-stone-950 dark:text-white flex items-center gap-2">
-              Custom Price Drop Wishlist
+              {t.wishlistPage.title}
               <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                {items.length} Tracked
+                {items.length} {t.wishlistPage.trackedSuffix}
               </span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Paste any Amazon product link or ASIN to track its price</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t.wishlistPage.subtitle}</p>
           </div>
         </div>
       </div>
@@ -90,14 +92,14 @@ export function WishlistTracker() {
       <form onSubmit={handleAdd} className="flex flex-col sm:flex-row gap-3 mb-6">
         <input
           type="text"
-          placeholder="Amazon URL or ASIN (e.g. B08N5WRWNW or https://amazon.in/dp/...)"
+          placeholder={t.wishlistPage.inputPlaceholder}
           value={urlOrAsin}
           onChange={(e) => setUrlOrAsin(e.target.value)}
           className="flex-1 px-4 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
         />
         <input
           type="number"
-          placeholder="Target Price (₹)"
+          placeholder={t.wishlistPage.targetPlaceholder}
           value={targetPrice}
           onChange={(e) => setTargetPrice(e.target.value)}
           className="w-full sm:w-36 px-4 py-2.5 rounded-xl bg-stone-50 dark:bg-stone-800 border border-stone-200 dark:border-stone-700 text-xs text-stone-900 dark:text-stone-100 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 font-mono"
@@ -108,7 +110,7 @@ export function WishlistTracker() {
           className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
         >
           {submitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-          <span>{submitting ? 'Tracking...' : 'Track Item'}</span>
+          <span>{submitting ? t.wishlistPage.tracking : t.wishlistPage.trackItem}</span>
         </button>
       </form>
 

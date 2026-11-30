@@ -3,6 +3,7 @@
 import React from 'react';
 import { X, ShoppingBag, Trash2, ExternalLink, ArrowRight, TrendingDown, PartyPopper, CheckCircle2 } from 'lucide-react';
 import { useSavedCart } from '@/context/SavedCartContext';
+import { useLanguage } from '@/context/LanguageContext';
 import { injectAffiliateTag } from '@/lib/affiliate';
 
 interface SavedCartDrawerProps {
@@ -12,6 +13,7 @@ interface SavedCartDrawerProps {
 
 export function SavedCartDrawer({ isOpen, onClose }: SavedCartDrawerProps) {
   const { cart, removeFromCart, clearCart, totalSavedValue } = useSavedCart();
+  const { t } = useLanguage();
 
   if (!isOpen) return null;
 
@@ -40,12 +42,12 @@ export function SavedCartDrawer({ isOpen, onClose }: SavedCartDrawerProps) {
               </div>
               <div>
                 <h3 className="font-extrabold text-base text-stone-950 dark:text-white flex items-center gap-2">
-                  Vault Bag
+                  {t.cart.title}
                   <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20">
                     {cart.length}
                   </span>
                 </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400">Locked Price Drops for Checkout</p>
+                <p className="text-xs text-stone-500 dark:text-stone-400">{t.cart.subtitle}</p>
               </div>
             </div>
             <button

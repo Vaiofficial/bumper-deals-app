@@ -25,6 +25,7 @@ import { DealItem } from '@/types/deal';
 import { calculateInDepthPriceStats } from '@/lib/priceAnalytics';
 import { injectAffiliateTag } from '@/lib/affiliate';
 import { useSavedCart } from '@/context/SavedCartContext';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface PriceHistoryModalProps {
   deal: DealItem | null;
@@ -34,6 +35,7 @@ interface PriceHistoryModalProps {
 
 export function PriceHistoryModal({ deal, onClose, onCompareGlobal }: PriceHistoryModalProps) {
   const { addToCart, isInCart, removeFromCart } = useSavedCart();
+  const { t } = useLanguage();
   const [activeTimeframe, setActiveTimeframe] = useState<'30D' | '60D' | '90D'>('90D');
 
   if (!deal) return null;
@@ -84,7 +86,7 @@ export function PriceHistoryModal({ deal, onClose, onCompareGlobal }: PriceHisto
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
               <ShieldCheck className="w-3.5 h-3.5" />
-              90-DAY PRICE AUDIT
+              {t.modal.priceAudit}
             </span>
             <span className="text-xs font-mono text-stone-500 uppercase">
               {deal.brandName || deal.category}
@@ -244,7 +246,7 @@ export function PriceHistoryModal({ deal, onClose, onCompareGlobal }: PriceHisto
             }`}
           >
             <ShoppingBag className="w-4 h-4" />
-            <span>{isSaved ? 'In Vault Bag' : 'Save to Bag'}</span>
+            <span>{isSaved ? t.modal.inVaultBag : t.modal.saveToBag}</span>
           </button>
 
           {onCompareGlobal && (
@@ -255,7 +257,7 @@ export function PriceHistoryModal({ deal, onClose, onCompareGlobal }: PriceHisto
               title="Find lowest price across all stores on the web"
             >
               <Globe className="w-4 h-4" />
-              <span className="hidden sm:inline">Web Lowest</span>
+              <span className="hidden sm:inline">{t.modal.webLowest}</span>
             </button>
           )}
 
@@ -265,7 +267,7 @@ export function PriceHistoryModal({ deal, onClose, onCompareGlobal }: PriceHisto
             rel="noopener noreferrer"
             className="flex-1 py-3 px-4 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-orange-600/20 flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
           >
-            <span>Grab Deal on Amazon</span>
+            <span>{t.modal.grabDeal}</span>
             <ExternalLink className="w-4 h-4" />
           </a>
         </div>

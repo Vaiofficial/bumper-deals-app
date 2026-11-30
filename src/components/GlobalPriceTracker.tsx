@@ -40,6 +40,7 @@ import { GlobalSearchResult, TrackedProduct } from '@/types/deal';
 import { injectAffiliateTag } from '@/lib/affiliate';
 import { buildTrackedRangeAnalytics, HistoryRange } from '@/lib/trackedAnalytics';
 import { StoreLogo } from '@/components/StoreLogo';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface GlobalPriceTrackerProps {
   initialQuery?: string;
@@ -59,6 +60,7 @@ const RANGE_OPTIONS: { id: HistoryRange; label: string }[] = [
 ];
 
 export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState(initialQuery || '');
   const [targetPrice, setTargetPrice] = useState('');
   const [searching, setSearching] = useState(false);
@@ -342,7 +344,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
               <Globe className="w-3.5 h-3.5" />
-              CROSS-STORE PRICE INTELLIGENCE
+              {t.tracker.badge}
             </span>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-mono text-stone-300 bg-white/5 border border-white/10">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -351,10 +353,10 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
           </div>
 
           <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white">
-            Find the Lowest Price Anywhere &amp; Track Real History
+            {t.tracker.heroTitle}
           </h1>
           <p className="text-xs sm:text-sm text-stone-300 mt-1.5 max-w-2xl">
-            Paste any product name, Amazon ASIN, or store URL—even if it isn&apos;t listed on BumperDeals. We scan live stores to find the cheapest offer and record price snapshots over time.
+            {t.tracker.heroSubtitle}
           </p>
 
           {/* Search Form */}
@@ -363,7 +365,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
               <Search className="w-4 h-4 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search any product, ASIN, or paste Amazon / Flipkart URL..."
+                placeholder={t.tracker.searchPlaceholder}
                 value={query}
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
@@ -433,7 +435,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
             </div>
             <input
               type="number"
-              placeholder="Target Alert ₹ (optional)"
+              placeholder={t.tracker.targetPlaceholder}
               value={targetPrice}
               onChange={(e) => setTargetPrice(e.target.value)}
               className="w-full md:w-48 px-4 py-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-sm text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 font-mono"
@@ -444,13 +446,13 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
               className="w-full md:w-auto px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-sm font-extrabold transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 disabled:opacity-50"
             >
               {searching ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />}
-              <span>{searching ? 'Scanning Stores...' : 'Find Lowest Price'}</span>
+              <span>{searching ? t.tracker.scanningStores : t.tracker.findLowest}</span>
             </button>
           </form>
 
           {/* Quick Example Chips */}
           <div className="flex flex-wrap items-center gap-2 mt-4">
-            <span className="text-[11px] font-mono text-stone-400">Try:</span>
+            <span className="text-[11px] font-mono text-stone-400">{t.tracker.tryLabel}</span>
             {EXAMPLE_SEARCHES.map((sample) => (
               <button
                 key={sample}
@@ -486,8 +488,8 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
               onClick={handleResetSearch}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-stone-500 hover:text-stone-900 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-stone-800 transition"
             >
-              <X className="w-3.5 h-3.5" />
-              <span>Reset</span>
+              <span className="w-3.5 h-3.5" />
+              <span>{t.tracker.reset}</span>
             </button>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -496,7 +498,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white">
-                    <Sparkles className="w-3 h-3" /> LOWEST PRICE ON WEB
+                    <Sparkles className="w-3 h-3" /> {t.tracker.lowestOnWeb}
                   </span>
                   {spreadSavings > 0 && (
                     <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300">
@@ -566,17 +568,17 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                     {tracking ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                        <span>Adding to Tracker...</span>
+                        <span>{t.tracker.addingToTracker}</span>
                       </>
                     ) : isCurrentResultTracked ? (
                       <>
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Tracking Active</span>
+                        <span>{t.tracker.trackingActive}</span>
                       </>
                     ) : (
                       <>
                         <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
-                        <span>Track History</span>
+                        <span>{t.tracker.trackHistory}</span>
                       </>
                     )}
                   </button>
@@ -586,7 +588,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                     rel="noopener noreferrer"
                     className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
                   >
-                    <span>Buy Lowest</span>
+                    <span>{t.tracker.buyLowest}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </a>
                 </div>
@@ -599,7 +601,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5 text-emerald-500" />
-                    Store Price Comparison ({searchResult.offers.length} offers)
+                    {t.tracker.storeComparison} ({searchResult.offers.length} {t.tracker.offersLabel})
                   </h3>
                   <div className="flex flex-wrap gap-1.5">
                     {searchResult.sourcesChecked.map((src) => (
@@ -727,13 +729,13 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                 className="w-full flex items-center justify-between gap-2 text-left mb-3 group"
               >
                 <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 group-hover:text-stone-900 dark:group-hover:text-white transition flex items-center gap-2">
-                  <span>Recommended Similar Products</span>
+                  <span>{t.tracker.recommendedSimilar}</span>
                   <span className="px-1.5 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 text-[10px]">
                     {searchResult.recommendations.length}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500 group-hover:text-stone-900 dark:group-hover:text-white transition">
-                  <span>{showRecommendations ? 'Hide' : 'Show'}</span>
+                  <span>{showRecommendations ? t.tracker.hide : t.tracker.show}</span>
                   {showRecommendations ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                 </span>
               </button>
@@ -780,7 +782,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                             <span>Searching...</span>
                           </>
                         ) : (
-                          <span>Compare Web</span>
+                          <span>{t.tracker.compareWeb}</span>
                         )}
                       </button>
                       <a
@@ -811,13 +813,13 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
             </div>
             <div>
               <h2 className="font-extrabold text-base text-stone-950 dark:text-white flex items-center gap-2">
-                Tracked Products &amp; Price History
+                {t.tracker.trackedTitle}
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">
-                  {trackedItems.length} Active
+                  {trackedItems.length}
                 </span>
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Deep 1M / 3M / 6M price analysis, effective bank-offer pricing &amp; buy-now timing.
+                {t.tracker.trackedSubtitle}
               </p>
             </div>
           </div>
@@ -831,16 +833,16 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                 className="px-4 py-2 rounded-xl bg-stone-900 dark:bg-white text-white dark:text-stone-900 text-xs font-bold flex items-center gap-1.5 hover:opacity-90 transition disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshingAll ? 'animate-spin' : ''}`} />
-                <span>{refreshingAll ? 'Refreshing All...' : 'Refresh All Prices'}</span>
+                <span>{refreshingAll ? t.tracker.refreshingAll : t.tracker.refreshAll}</span>
               </button>
               <button
                 type="button"
                 onClick={handleClearAllTracked}
                 className="px-3.5 py-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-stone-600 dark:text-stone-300 hover:text-rose-600 dark:hover:text-rose-400 border border-stone-200 dark:border-stone-700 text-xs font-bold flex items-center gap-1.5 transition"
-                title="Clear all tracked products & price history"
+                title={t.tracker.resetAll}
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Reset All</span>
+                <span>{t.tracker.resetAll}</span>
               </button>
             </div>
           )}
@@ -995,7 +997,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                   <div className="grid grid-cols-3 gap-2.5 mb-4">
                     <div className="p-3 rounded-xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
                       <div className="text-[10px] font-mono uppercase text-stone-400">
-                        {historyRange} Highest
+                        {historyRange} {t.tracker.highest}
                       </div>
                       <div className="font-mono font-bold text-sm sm:text-base text-rose-600 dark:text-rose-400 mt-0.5">
                         {formatINR(analytics.rangeHighest)}
@@ -1003,7 +1005,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                     </div>
                     <div className="p-3 rounded-xl bg-white dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
                       <div className="text-[10px] font-mono uppercase text-stone-400">
-                        {historyRange} Average
+                        {historyRange} {t.tracker.average}
                       </div>
                       <div className="font-mono font-bold text-sm sm:text-base text-stone-900 dark:text-white mt-0.5">
                         {formatINR(analytics.rangeAverage)}
@@ -1011,7 +1013,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                     </div>
                     <div className="p-3 rounded-xl bg-white dark:bg-stone-900 border border-emerald-500/30 dark:border-emerald-500/20">
                       <div className="text-[10px] font-mono uppercase text-emerald-600 dark:text-emerald-400">
-                        {historyRange} Lowest
+                        {historyRange} {t.tracker.lowest}
                       </div>
                       <div className="font-mono font-black text-sm sm:text-base text-emerald-600 dark:text-emerald-400 mt-0.5">
                         {formatINR(analytics.rangeLowest)}
@@ -1096,7 +1098,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                     </div>
                     <div>
                       <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                        Effective Price with Offers
+                        {t.tracker.effectivePriceTitle}
                       </div>
                       <p className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
                         {analytics.effectiveOffer.offerText
@@ -1130,7 +1132,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500">
-                          Should you buy this now?
+                          {t.tracker.shouldYouBuyNow}
                         </span>
                         <span
                           className={`inline-flex items-center gap-1 text-[10px] font-mono font-extrabold px-2.5 py-0.5 rounded-full ${
@@ -1184,10 +1186,10 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                     <div>
                       <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400 mb-1">
                         <Bell className="w-3.5 h-3.5" />
-                        Set Price Drop Alert
+                        {t.tracker.setAlertTitle}
                       </div>
                       <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                        Not ready to buy now? Set your target price and we&apos;ll flag when it drops.
+                        {t.tracker.setAlertDesc}
                       </p>
                     </div>
 
@@ -1205,7 +1207,7 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
                           disabled={savingAlert}
                           className="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold shrink-0 transition disabled:opacity-50"
                         >
-                          {savingAlert ? '...' : 'Set'}
+                          {savingAlert ? '...' : t.tracker.setBtn}
                         </button>
                       </div>
                       {alertSavedMsg ? (
@@ -1226,9 +1228,9 @@ export function GlobalPriceTracker({ initialQuery }: GlobalPriceTrackerProps) {
         ) : (
           <div className="text-center py-10 px-4 rounded-2xl bg-stone-50 dark:bg-stone-950 border border-dashed border-stone-200 dark:border-stone-800">
             <Globe className="w-8 h-8 text-emerald-500 mx-auto mb-2 opacity-80" />
-            <p className="text-sm font-bold text-stone-800 dark:text-stone-200">No tracked products yet</p>
+            <p className="text-sm font-bold text-stone-800 dark:text-stone-200">{t.tracker.noTrackedTitle}</p>
             <p className="text-xs text-stone-500 mt-1 max-w-md mx-auto">
-              Search any product above to find the lowest price across the web, then click &quot;Track History&quot; to monitor price drops over time.
+              {t.tracker.noTrackedDesc}
             </p>
           </div>
         )}
