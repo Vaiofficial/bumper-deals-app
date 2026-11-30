@@ -16,6 +16,8 @@ interface SubcategoryItem {
   query: string;
   categoryId: CategoryId;
   keywords: string[];
+  excludeKeywords?: string[];
+  minPrice?: number;
 }
 
 interface DirectoryGroupConfig {
@@ -33,12 +35,12 @@ const DIRECTORY_GROUPS: DirectoryGroupConfig[] = [
     titleHi: 'मोबाइल और इलेक्ट्रॉनिक्स श्रेणियां',
     categoryId: 'MOBILES',
     subcategories: [
-      { labelEn: 'Smartphones', labelHi: 'स्मार्टफोन', query: 'smartphone', categoryId: 'MOBILES', keywords: ['smartphone', '5g', 'iphone', 'galaxy', 'redmi', 'oneplus'] },
-      { labelEn: 'Smartwatches', labelHi: 'स्मार्टवॉच', query: 'smartwatch', categoryId: 'SMART_HOME_WATCHES', keywords: ['smartwatch', 'watch', 'amoled', 'amazfit', 'noise'] },
-      { labelEn: 'Earphones & Headphones', labelHi: 'ईयरफोन और हेडफोन', query: 'earbuds headphones', categoryId: 'AUDIO_HEADPHONES', keywords: ['earbud', 'headphone', 'tws', 'anc', 'sony', 'boat'] },
-      { labelEn: 'Bluetooth Speakers', labelHi: 'ब्लूटूथ स्पीकर', query: 'bluetooth speaker', categoryId: 'AUDIO_HEADPHONES', keywords: ['speaker', 'soundbar', 'jbl', 'marshall'] },
-      { labelEn: 'Power Banks', labelHi: 'पावर बैंक', query: 'powerbank', categoryId: 'MOBILES', keywords: ['powerbank', 'power bank', 'mah', 'anker', 'ambrane'] },
-      { labelEn: 'Tablets', labelHi: 'टैबलेट', query: 'tablet', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['tablet', 'ipad', 'tab', 'xiaomi pad'] },
+      { labelEn: 'Smartphones', labelHi: 'स्मार्टफोन', query: 'smartphone', categoryId: 'MOBILES', keywords: ['smartphone', '5g', 'iphone', 'galaxy', 'redmi', 'oneplus', 'poco'], excludeKeywords: ['holder', 'stand', 'adapter', 'cable', 'cover', 'case', 'glass', 'charger', 'power bank', 'earbuds', 'tablet'], minPrice: 5000 },
+      { labelEn: 'Smartwatches', labelHi: 'स्मार्टवॉच', query: 'smartwatch', categoryId: 'SMART_HOME_WATCHES', keywords: ['smartwatch', 'smart watch'], excludeKeywords: ['earbuds', 'strap', 'cable', 'glass', 'smartphone', '5g', 'tablet'], minPrice: 800 },
+      { labelEn: 'Earphones & Headphones', labelHi: 'ईयरफोन और हेडफोन', query: 'earbuds headphones', categoryId: 'AUDIO_HEADPHONES', keywords: ['earbud', 'headphone', 'earphone', 'tws', 'neckband', 'headset'], excludeKeywords: ['cleaning', 'cleaner', 'brush', 'kit', 'case', 'cover', 'power bank', 'powerbank', 'mah', 'charger', 'speaker'], minPrice: 400 },
+      { labelEn: 'Bluetooth Speakers', labelHi: 'ब्लूटूथ स्पीकर', query: 'bluetooth speaker', categoryId: 'AUDIO_HEADPHONES', keywords: ['bluetooth speaker', 'portable speaker', 'soundbar', 'jbl', 'marshall'], excludeKeywords: ['earbuds', 'cleaning', 'cover'], minPrice: 400 },
+      { labelEn: 'Power Banks', labelHi: 'पावर बैंक', query: 'powerbank', categoryId: 'MOBILES', keywords: ['powerbank', 'power bank', 'mah'], excludeKeywords: ['cover', 'pouch', 'cable only'], minPrice: 400 },
+      { labelEn: 'Tablets', labelHi: 'टैबलेट', query: 'tablet', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['tablet', 'ipad', 'galaxy tab', 'xiaomi pad'], excludeKeywords: ['cover', 'case', 'glass', 'stand', 'holder', 'washing', 'detergent', 'pen'], minPrice: 6000 },
     ],
   },
   {
@@ -47,12 +49,12 @@ const DIRECTORY_GROUPS: DirectoryGroupConfig[] = [
     titleHi: 'लैपटॉप और कंप्यूटर श्रेणियां',
     categoryId: 'LAPTOPS_COMPUTERS',
     subcategories: [
-      { labelEn: 'Laptops', labelHi: 'लैपटॉप', query: 'laptop', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['laptop', 'macbook', 'notebook', 'ideapad', 'vivobook'] },
-      { labelEn: 'Monitors', labelHi: 'मॉनिटर', query: 'monitor', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['monitor', 'display', 'curved', 'ips'] },
-      { labelEn: 'Computer Keyboards', labelHi: 'कंप्यूटर कीबोर्ड', query: 'keyboard', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['keyboard', 'mechanical', 'logitech'] },
-      { labelEn: 'Computer Mouse', labelHi: 'कंप्यूटर माउस', query: 'mouse', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['mouse', 'wireless mouse', 'gaming mouse'] },
-      { labelEn: 'Printers', labelHi: 'प्रिंटर', query: 'printer', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['printer', 'inkjet', 'laser', 'epson', 'canon'] },
-      { labelEn: 'WiFi Routers & SSD', labelHi: 'वाईफ़ाई राउटर और SSD', query: 'router ssd', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['router', 'wifi', 'ssd', 'storage', 'sandisk'] },
+      { labelEn: 'Laptops', labelHi: 'लैपटॉप', query: 'laptop', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['laptop', 'macbook', 'notebook', 'ideapad', 'vivobook'], excludeKeywords: ['cleaning', 'cleaner', 'brush', 'stand', 'tabletop', 'sleeve', 'bag', 'kit', 'cooling pad'], minPrice: 15000 },
+      { labelEn: 'Monitors', labelHi: 'मॉनिटर', query: 'monitor', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['monitor', 'ips display', 'curved monitor', 'gaming monitor'], excludeKeywords: ['stand', 'arm', 'mount', 'cable', 'cleaning', 'bp monitor', 'blood pressure'], minPrice: 4000 },
+      { labelEn: 'Computer Keyboards', labelHi: 'कंप्यूटर कीबोर्ड', query: 'keyboard', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['keyboard', 'mechanical keyboard', 'wireless keyboard'], excludeKeywords: ['cleaning', 'cleaner', 'brush', 'kit', 'cover', 'skin'], minPrice: 300 },
+      { labelEn: 'Computer Mouse', labelHi: 'कंप्यूटर माउस', query: 'mouse', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['wireless mouse', 'gaming mouse', 'optical mouse', 'logitech mouse'], excludeKeywords: ['pad', 'mat', 'cleaning', 'brush'], minPrice: 200 },
+      { labelEn: 'Printers', labelHi: 'प्रिंटर', query: 'printer', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['printer', 'inkjet', 'laser printer', 'ecotank', 'epson', 'canon'], excludeKeywords: ['ink bottle', 'cartridge', 'paper', 'cable', 'cover'], minPrice: 2500 },
+      { labelEn: 'WiFi Routers & SSD', labelHi: 'वाईफ़ाई राउटर और SSD', query: 'router ssd', categoryId: 'LAPTOPS_COMPUTERS', keywords: ['wifi router', 'dual band router', 'nvme ssd', 'portable ssd', 'sandisk'], excludeKeywords: ['enclosure', 'case', 'cable', 'adapter'], minPrice: 500 },
     ],
   },
   {
@@ -61,12 +63,12 @@ const DIRECTORY_GROUPS: DirectoryGroupConfig[] = [
     titleHi: 'टीवी और बड़े उपकरण श्रेणियां',
     categoryId: 'TVS_APPLIANCES',
     subcategories: [
-      { labelEn: '4K Smart TVs', labelHi: '4K स्मार्ट टीवी', query: 'smart tv', categoryId: 'TVS_APPLIANCES', keywords: ['smart tv', '4k', 'qled', 'tv'] },
-      { labelEn: 'Washing Machines', labelHi: 'वॉशिंग मशीन', query: 'washing machine', categoryId: 'TVS_APPLIANCES', keywords: ['washing machine', 'washer', 'front load'] },
-      { labelEn: 'Refrigerators', labelHi: 'रेफ्रिजरेटर', query: 'refrigerator', categoryId: 'TVS_APPLIANCES', keywords: ['refrigerator', 'fridge', 'double door'] },
-      { labelEn: 'Air Conditioners', labelHi: 'एयर कंडीशनर', query: 'air conditioner', categoryId: 'TVS_APPLIANCES', keywords: ['air conditioner', 'inverter ac', 'split ac', 'voltas', 'daikin'] },
-      { labelEn: 'Microwaves & Ovens', labelHi: 'माइक्रोवेव और ओवन', query: 'microwave', categoryId: 'TVS_APPLIANCES', keywords: ['microwave', 'oven', 'otg'] },
-      { labelEn: 'Water Purifiers', labelHi: 'वॉटर प्यूरीफायर', query: 'purifier', categoryId: 'TVS_APPLIANCES', keywords: ['purifier', 'ro', 'kent', 'aquaguard'] },
+      { labelEn: '4K Smart TVs', labelHi: '4K स्मार्ट टीवी', query: 'smart tv', categoryId: 'TVS_APPLIANCES', keywords: ['smart tv', '4k', 'qled', 'google tv'], excludeKeywords: ['remote', 'stand', 'mount', 'cover', 'cleaner', 'cable'], minPrice: 7000 },
+      { labelEn: 'Washing Machines', labelHi: 'वॉशिंग मशीन', query: 'washing machine', categoryId: 'TVS_APPLIANCES', keywords: ['washing machine', 'front load', 'top load', 'semi automatic'], excludeKeywords: ['cleaner', 'descaling', 'liquid', 'cover', 'stand', 'pipe', 'tablet'], minPrice: 6000 },
+      { labelEn: 'Refrigerators', labelHi: 'रेफ्रिजरेटर', query: 'refrigerator', categoryId: 'TVS_APPLIANCES', keywords: ['refrigerator', 'double door', 'single door', 'direct cool', 'frost free'], excludeKeywords: ['storage', 'container', 'box', 'tray', 'mat', 'cover', 'stand'], minPrice: 8000 },
+      { labelEn: 'Air Conditioners', labelHi: 'एयर कंडीशनर', query: 'air conditioner', categoryId: 'TVS_APPLIANCES', keywords: ['split ac', 'inverter ac', 'air conditioner', 'voltas', 'daikin'], excludeKeywords: ['cover', 'remote', 'stand', 'pipe', 'cleaner', 'stabilizer'], minPrice: 18000 },
+      { labelEn: 'Microwaves & Ovens', labelHi: 'माइक्रोवेव और ओवन', query: 'microwave', categoryId: 'TVS_APPLIANCES', keywords: ['microwave', 'convection', 'oven toaster', 'otg'], excludeKeywords: ['cover', 'stand', 'bowl', 'rack', 'gloves'], minPrice: 3000 },
+      { labelEn: 'Water Purifiers', labelHi: 'वॉटर प्यूरीफायर', query: 'purifier', categoryId: 'TVS_APPLIANCES', keywords: ['water purifier', 'ro+uv', 'kent', 'aquaguard', 'pureit'], excludeKeywords: ['filter kit', 'candle', 'pipe', 'membrane'], minPrice: 4000 },
     ],
   },
   {
@@ -75,12 +77,12 @@ const DIRECTORY_GROUPS: DirectoryGroupConfig[] = [
     titleHi: 'होम और किचन श्रेणियां',
     categoryId: 'HOME_KITCHEN',
     subcategories: [
-      { labelEn: 'Kitchen Appliances', labelHi: 'किचन उपकरण', query: 'kitchen appliances', categoryId: 'HOME_KITCHEN', keywords: ['mixer', 'air fryer', 'kettle', 'prestige', 'philips'] },
-      { labelEn: 'Cookware Sets', labelHi: 'कुकवेयर सेट', query: 'cookware', categoryId: 'HOME_KITCHEN', keywords: ['cookware', 'pan', 'kadai', 'pressure cooker', 'wonderchef'] },
-      { labelEn: 'Tiffin & Bottles', labelHi: 'टिफिन और बोतल', query: 'tiffin bottle', categoryId: 'HOME_KITCHEN', keywords: ['tiffin', 'lunch box', 'bottle', 'flask', 'milton', 'cello'] },
-      { labelEn: 'Home Storage', labelHi: 'होम स्टोरेज', query: 'storage', categoryId: 'HOME_KITCHEN', keywords: ['storage', 'organizer', 'rack', 'container'] },
-      { labelEn: 'Furniture & Desks', labelHi: 'फर्नीचर और डेस्क', query: 'chair table', categoryId: 'HOME_KITCHEN', keywords: ['chair', 'table', 'desk', 'shelf', 'furniture'] },
-      { labelEn: 'Fans & Lighting', labelHi: 'पंखे और लाइटिंग', query: 'fan light', categoryId: 'HOME_KITCHEN', keywords: ['fan', 'lamp', 'led', 'crompton', 'orient'] },
+      { labelEn: 'Kitchen Appliances', labelHi: 'किचन उपकरण', query: 'kitchen appliances', categoryId: 'HOME_KITCHEN', keywords: ['mixer grinder', 'air fryer', 'electric kettle', 'prestige', 'philips'], excludeKeywords: ['hook', 'garbage', 'tap', 'cleaning'], minPrice: 400 },
+      { labelEn: 'Cookware Sets', labelHi: 'कुकवेयर सेट', query: 'cookware', categoryId: 'HOME_KITCHEN', keywords: ['cookware', 'non stick', 'kadai', 'pressure cooker', 'wonderchef'], excludeKeywords: ['brush', 'sponge', 'holder', 'rack'], minPrice: 300 },
+      { labelEn: 'Tiffin & Bottles', labelHi: 'टिफिन और बोतल', query: 'tiffin bottle', categoryId: 'HOME_KITCHEN', keywords: ['tiffin', 'lunch box', 'water bottle', 'thermosteel', 'flask'], excludeKeywords: ['cleaner', 'cleaning', 'spray', 'brush', 'cookware'], minPrice: 150 },
+      { labelEn: 'Home Storage', labelHi: 'होम स्टोरेज', query: 'storage', categoryId: 'HOME_KITCHEN', keywords: ['storage container', 'organizer', 'wardrobe', 'shoe rack'], excludeKeywords: ['garbage', 'cleaning', 'ssd'], minPrice: 200 },
+      { labelEn: 'Furniture & Desks', labelHi: 'फर्नीचर और डेस्क', query: 'chair table', categoryId: 'HOME_KITCHEN', keywords: ['office chair', 'study table', 'work desk', 'bookshelf', 'furniture'], excludeKeywords: ['cleaning', 'brush', 'tap', 'kit'], minPrice: 700 },
+      { labelEn: 'Fans & Lighting', labelHi: 'पंखे और लाइटिंग', query: 'fan light', categoryId: 'HOME_KITCHEN', keywords: ['ceiling fan', 'table fan', 'desk lamp', 'led bulb', 'crompton', 'orient'], excludeKeywords: ['laptop', 'cooling pad'], minPrice: 250 },
     ],
   },
   {
@@ -89,12 +91,12 @@ const DIRECTORY_GROUPS: DirectoryGroupConfig[] = [
     titleHi: 'फैशन और फुटवियर श्रेणियां',
     categoryId: 'FASHION',
     subcategories: [
-      { labelEn: 'Running Shoes', labelHi: 'रनिंग शूज़', query: 'running shoes', categoryId: 'FASHION', keywords: ['running', 'shoes', 'campus', 'asian', 'sparx'] },
-      { labelEn: 'Sneakers & Casuals', labelHi: 'स्नीकर्स', query: 'sneakers', categoryId: 'FASHION', keywords: ['sneaker', 'puma', 'adidas', 'nike', 'skechers'] },
-      { labelEn: 'Clogs & Sandals', labelHi: 'क्लॉग्स और सैंडल', query: 'crocs sandals', categoryId: 'FASHION', keywords: ['crocs', 'clog', 'sandal', 'slipper', 'bata'] },
-      { labelEn: 'Jackets & Hoodies', labelHi: 'जैकेट और हुडी', query: 'jacket hoodie', categoryId: 'FASHION', keywords: ['jacket', 'hoodie', 'sweatshirt'] },
-      { labelEn: 'Shirts & T-Shirts', labelHi: 'शर्ट और टी-शर्ट', query: 'shirt tshirt', categoryId: 'FASHION', keywords: ['shirt', 't-shirt', 'polo'] },
-      { labelEn: 'Analog Watches', labelHi: 'एनालॉग घड़ियां', query: 'watch', categoryId: 'FASHION', keywords: ['titan', 'fossil', 'casio', 'timex', 'fastrack'] },
+      { labelEn: 'Running Shoes', labelHi: 'रनिंग शूज़', query: 'running shoes', categoryId: 'FASHION', keywords: ['running shoes', 'sports shoes', 'campus', 'asian', 'sparx'], excludeKeywords: ['rack', 'polish', 'lace', 'bag'], minPrice: 300 },
+      { labelEn: 'Sneakers & Casuals', labelHi: 'स्नीकर्स', query: 'sneakers', categoryId: 'FASHION', keywords: ['sneaker', 'puma', 'adidas', 'nike', 'skechers'], excludeKeywords: ['rack', 'polish', 'cleaner', 'socks'], minPrice: 400 },
+      { labelEn: 'Clogs & Sandals', labelHi: 'क्लॉग्स और सैंडल', query: 'crocs sandals', categoryId: 'FASHION', keywords: ['crocs', 'clog', 'sandal', 'slipper', 'bata'], excludeKeywords: ['sock', 'rack'], minPrice: 200 },
+      { labelEn: 'Jackets & Hoodies', labelHi: 'जैकेट और हुडी', query: 'jacket hoodie', categoryId: 'FASHION', keywords: ['jacket', 'hoodie', 'sweatshirt', 'winter wear'], excludeKeywords: ['cover', 'laptop'], minPrice: 350 },
+      { labelEn: 'Shirts & T-Shirts', labelHi: 'शर्ट और टी-शर्ट', query: 'shirt tshirt', categoryId: 'FASHION', keywords: ['polo t-shirt', 'cotton shirt', 't-shirt', 'formal shirt'], excludeKeywords: ['hanger', 'rack'], minPrice: 250 },
+      { labelEn: 'Analog Watches', labelHi: 'एनालॉग घड़ियां', query: 'watch', categoryId: 'FASHION', keywords: ['analog watch', 'titan', 'fossil', 'casio', 'timex', 'fastrack'], excludeKeywords: ['smartwatch', 'smart watch', 'strap'], minPrice: 500 },
     ],
   },
   {
@@ -103,12 +105,12 @@ const DIRECTORY_GROUPS: DirectoryGroupConfig[] = [
     titleHi: 'ब्यूटी और ग्रूमिंग श्रेणियां',
     categoryId: 'BEAUTY_GROOMING',
     subcategories: [
-      { labelEn: 'Face Wash', labelHi: 'फेस वॉश', query: 'face wash', categoryId: 'BEAUTY_GROOMING', keywords: ['face wash', 'facewash', 'cleanser'] },
-      { labelEn: 'Moisturizers', labelHi: 'मॉइस्चराइज़र', query: 'moisturizer', categoryId: 'BEAUTY_GROOMING', keywords: ['moisturizer', 'cream', 'lotion', 'sunscreen'] },
-      { labelEn: 'Deodorants & Perfumes', labelHi: 'डिओडोरेंट और परफ्यूम', query: 'perfume deodorant', categoryId: 'BEAUTY_GROOMING', keywords: ['perfume', 'deodorant', 'fragrance', 'edp'] },
-      { labelEn: 'Shampoo & Haircare', labelHi: 'शैंपू और हेयरकेयर', query: 'shampoo', categoryId: 'BEAUTY_GROOMING', keywords: ['shampoo', 'conditioner', 'hair oil'] },
-      { labelEn: 'Trimmers & Shavers', labelHi: 'ट्रिमर और शेवर', query: 'trimmer', categoryId: 'BEAUTY_GROOMING', keywords: ['trimmer', 'shaver', 'razor', 'grooming'] },
-      { labelEn: 'Soaps & Body Wash', labelHi: 'साबुन और बॉडी वॉश', query: 'soap body wash', categoryId: 'BEAUTY_GROOMING', keywords: ['soap', 'body wash', 'shower gel'] },
+      { labelEn: 'Face Wash', labelHi: 'फेस वॉश', query: 'face wash', categoryId: 'BEAUTY_GROOMING', keywords: ['face wash', 'facewash', 'facial cleanser'], excludeKeywords: ['dish', 'wire', 'kitchen', 'shampoo'] },
+      { labelEn: 'Moisturizers', labelHi: 'मॉइस्चराइज़र', query: 'moisturizer', categoryId: 'BEAUTY_GROOMING', keywords: ['moisturizer', 'moisturiser', 'face cream', 'sunscreen'], excludeKeywords: ['dog', 'pet', 'kitchen', 'shampoo'] },
+      { labelEn: 'Deodorants & Perfumes', labelHi: 'डिओडोरेंट और परफ्यूम', query: 'perfume deodorant', categoryId: 'BEAUTY_GROOMING', keywords: ['perfume', 'deodorant', 'eau de parfum', 'body spray'], excludeKeywords: ['dog', 'pet', 'cat', 'car', 'room'] },
+      { labelEn: 'Shampoo & Haircare', labelHi: 'शैंपू और हेयरकेयर', query: 'shampoo', categoryId: 'BEAUTY_GROOMING', keywords: ['shampoo', 'hair conditioner', 'hair oil', 'hair serum'], excludeKeywords: ['towel', 'cap', 'brush'] },
+      { labelEn: 'Trimmers & Shavers', labelHi: 'ट्रिमर और शेवर', query: 'trimmer', categoryId: 'BEAUTY_GROOMING', keywords: ['beard trimmer', 'trimmer', 'electric shaver', 'philips'], excludeKeywords: ['dog', 'pet', 'mixer', 'kettle'], minPrice: 400 },
+      { labelEn: 'Soaps & Body Wash', labelHi: 'साबुन और बॉडी वॉश', query: 'soap body wash', categoryId: 'BEAUTY_GROOMING', keywords: ['bathing soap', 'soap bar', 'body wash', 'shower gel', 'pears soap'], excludeKeywords: ['rack', 'hook', 'holder', 'washing machine'] },
     ],
   },
   {
@@ -117,12 +119,12 @@ const DIRECTORY_GROUPS: DirectoryGroupConfig[] = [
     titleHi: 'लगेज और ट्रैवल श्रेणियां',
     categoryId: 'LUGGAGE_BAGS',
     subcategories: [
-      { labelEn: 'Trolley Bags', labelHi: 'ट्रॉली बैग', query: 'trolley bag', categoryId: 'LUGGAGE_BAGS', keywords: ['trolley', 'luggage', 'suitcase'] },
-      { labelEn: 'Laptop Backpacks', labelHi: 'लैपटॉप बैकपैक', query: 'backpack', categoryId: 'LUGGAGE_BAGS', keywords: ['backpack', 'rucksack', 'laptop bag'] },
-      { labelEn: 'Mokobara Bags', labelHi: 'मोकोबारा बैग्स', query: 'mokobara', categoryId: 'LUGGAGE_BAGS', keywords: ['mokobara'] },
-      { labelEn: 'Safari & Skybags', labelHi: 'सफारी और स्काईबैग्स', query: 'safari skybags', categoryId: 'LUGGAGE_BAGS', keywords: ['safari', 'skybags', 'aristocrat'] },
-      { labelEn: 'Duffel Bags', labelHi: 'डफल बैग', query: 'duffel bag', categoryId: 'LUGGAGE_BAGS', keywords: ['duffel', 'gym bag', 'travel bag'] },
-      { labelEn: 'Samsonite & Premium', labelHi: 'प्रीमियम लगेज', query: 'samsonite', categoryId: 'LUGGAGE_BAGS', keywords: ['samsonite', 'american tourister', 'delsey'] },
+      { labelEn: 'Trolley Bags', labelHi: 'ट्रॉली बैग', query: 'trolley bag', categoryId: 'LUGGAGE_BAGS', keywords: ['trolley', 'luggage', 'suitcase'], excludeKeywords: ['garbage', 'cover only', 'lock'], minPrice: 1000 },
+      { labelEn: 'Laptop Backpacks', labelHi: 'लैपटॉप बैकपैक', query: 'backpack', categoryId: 'LUGGAGE_BAGS', keywords: ['laptop backpack', 'backpack', 'rucksack'], excludeKeywords: ['garbage', 'laundry', 'cover'], minPrice: 350 },
+      { labelEn: 'Mokobara Bags', labelHi: 'मोकोबारा बैग्स', query: 'mokobara', categoryId: 'LUGGAGE_BAGS', keywords: ['mokobara'], minPrice: 1000 },
+      { labelEn: 'Safari & Skybags', labelHi: 'सफारी और स्काईबैग्स', query: 'safari skybags', categoryId: 'LUGGAGE_BAGS', keywords: ['safari', 'skybags', 'aristocrat'], excludeKeywords: ['garbage', 'cover'], minPrice: 500 },
+      { labelEn: 'Duffel Bags', labelHi: 'डफल बैग', query: 'duffel bag', categoryId: 'LUGGAGE_BAGS', keywords: ['duffel', 'duffle', 'gym bag', 'travel bag'], excludeKeywords: ['garbage', 'saree'], minPrice: 300 },
+      { labelEn: 'Samsonite & Premium', labelHi: 'प्रीमियम लगेज', query: 'samsonite', categoryId: 'LUGGAGE_BAGS', keywords: ['samsonite', 'american tourister', 'delsey'], minPrice: 1000 },
     ],
   },
   {
@@ -131,12 +133,12 @@ const DIRECTORY_GROUPS: DirectoryGroupConfig[] = [
     titleHi: 'फिटनेस और स्पोर्ट्स श्रेणियां',
     categoryId: 'SPORTS_FITNESS',
     subcategories: [
-      { labelEn: 'Dumbbells & Weights', labelHi: 'डम्बल और वेट्स', query: 'dumbbell', categoryId: 'SPORTS_FITNESS', keywords: ['dumbbell', 'weight', 'kettlebell'] },
-      { labelEn: 'Yoga Mats', labelHi: 'योगा मैट', query: 'yoga mat', categoryId: 'SPORTS_FITNESS', keywords: ['yoga', 'mat', 'exercise'] },
-      { labelEn: 'Badminton & Cricket', labelHi: 'बैडमिंटन और क्रिकेट', query: 'badminton cricket', categoryId: 'SPORTS_FITNESS', keywords: ['badminton', 'cricket', 'bat', 'racket'] },
-      { labelEn: 'Gym Accessories', labelHi: 'जिम एक्सेसरीज', query: 'gym', categoryId: 'SPORTS_FITNESS', keywords: ['gym', 'gloves', 'skipping', 'resistance'] },
-      { labelEn: 'Protein & Shakers', labelHi: 'प्रोटीन और शेकर', query: 'protein', categoryId: 'SPORTS_FITNESS', keywords: ['protein', 'shaker', 'whey'] },
-      { labelEn: 'Outdoor Gear', labelHi: 'आउटडोर गियर', query: 'outdoor', categoryId: 'SPORTS_FITNESS', keywords: ['cycle', 'tent', 'torch', 'wildcraft'] },
+      { labelEn: 'Dumbbells & Weights', labelHi: 'डम्बल और वेट्स', query: 'dumbbell', categoryId: 'SPORTS_FITNESS', keywords: ['dumbbell', 'home gym', 'kettlebell'], minPrice: 300 },
+      { labelEn: 'Yoga Mats', labelHi: 'योगा मैट', query: 'yoga mat', categoryId: 'SPORTS_FITNESS', keywords: ['yoga mat', 'exercise mat'], excludeKeywords: ['dumbbell', 'kettlebell'], minPrice: 200 },
+      { labelEn: 'Badminton & Cricket', labelHi: 'बैडमिंटन और क्रिकेट', query: 'badminton cricket', categoryId: 'SPORTS_FITNESS', keywords: ['badminton', 'cricket bat', 'shuttlecock', 'racquet'], minPrice: 200 },
+      { labelEn: 'Gym Accessories', labelHi: 'जिम एक्सेसरीज', query: 'gym', categoryId: 'SPORTS_FITNESS', keywords: ['gym gloves', 'skipping rope', 'resistance band', 'push up'], excludeKeywords: ['dumbbell'], minPrice: 150 },
+      { labelEn: 'Protein & Shakers', labelHi: 'प्रोटीन और शेकर', query: 'protein', categoryId: 'SPORTS_FITNESS', keywords: ['whey protein', 'protein powder', 'shaker bottle', 'shaker'], minPrice: 200 },
+      { labelEn: 'Outdoor Gear', labelHi: 'आउटडोर गियर', query: 'outdoor', categoryId: 'SPORTS_FITNESS', keywords: ['bicycle', 'camping tent', 'wildcraft', 'trekking'], minPrice: 400 },
     ],
   },
   {
@@ -145,12 +147,12 @@ const DIRECTORY_GROUPS: DirectoryGroupConfig[] = [
     titleHi: 'ग्रॉसरी और दैनिक ज़रूरतें श्रेणियां',
     categoryId: 'GROCERY',
     subcategories: [
-      { labelEn: 'Detergents & Laundry', labelHi: 'डिटर्जेंट और लॉन्ड्री', query: 'detergent', categoryId: 'GROCERY', keywords: ['detergent', 'liquid', 'surf', 'ariel', 'tide'] },
+      { labelEn: 'Detergents & Laundry', labelHi: 'डिटर्जेंट और लॉन्ड्री', query: 'detergent', categoryId: 'GROCERY', keywords: ['detergent', 'surf excel', 'ariel', 'laundry liquid', 'matic liquid'], excludeKeywords: ['laptop', 'keyboard', 'brush', 'collagen'] },
       { labelEn: 'Dry Fruits & Nuts', labelHi: 'ड्राई फ्रूट्स', query: 'dry fruits', categoryId: 'GROCERY', keywords: ['almond', 'cashew', 'dry fruit', 'raisin', 'walnut'] },
-      { labelEn: 'Coffee & Tea', labelHi: 'कॉफ़ी और चाय', query: 'coffee tea', categoryId: 'GROCERY', keywords: ['coffee', 'tea', 'green tea'] },
-      { labelEn: 'Cooking Oils & Ghee', labelHi: 'कुकिंग ऑयल और घी', query: 'oil ghee', categoryId: 'GROCERY', keywords: ['olive oil', 'ghee', 'oil'] },
-      { labelEn: 'Snacks & Chocolates', labelHi: 'स्नैक्स और चॉकलेट', query: 'chocolate snacks', categoryId: 'GROCERY', keywords: ['chocolate', 'oats', 'honey', 'peanut'] },
-      { labelEn: 'Household Cleaners', labelHi: 'हाउसहोल्ड क्लीनर', query: 'cleaner', categoryId: 'GROCERY', keywords: ['cleaner', 'disinfectant', 'harpic', 'lizol'] },
+      { labelEn: 'Coffee & Tea', labelHi: 'कॉफ़ी और चाय', query: 'coffee tea', categoryId: 'GROCERY', keywords: ['instant coffee', 'green tea', 'coffee powder', 'tea leaves'], excludeKeywords: ['mug', 'cup', 'table', 'kettle'] },
+      { labelEn: 'Cooking Oils & Ghee', labelHi: 'कुकिंग ऑयल और घी', query: 'oil ghee', categoryId: 'GROCERY', keywords: ['olive oil', 'cow ghee', 'mustard oil', 'cooking oil'], excludeKeywords: ['hair oil', 'essential oil'] },
+      { labelEn: 'Snacks & Chocolates', labelHi: 'स्नैक्स और चॉकलेट', query: 'chocolate snacks', categoryId: 'GROCERY', keywords: ['dark chocolate', 'rolled oats', 'peanut butter', 'almond butter'], excludeKeywords: ['soap', 'lotion', 'board game', 'toy', 'game'] },
+      { labelEn: 'Household Cleaners', labelHi: 'हाउसहोल्ड क्लीनर', query: 'cleaner', categoryId: 'GROCERY', keywords: ['floor cleaner', 'harpic', 'lizol', 'disinfectant'], excludeKeywords: ['laptop', 'keyboard', 'screen'] },
     ],
   },
   {
@@ -159,12 +161,12 @@ const DIRECTORY_GROUPS: DirectoryGroupConfig[] = [
     titleHi: 'टूल्स, ऑटो और किताबें श्रेणियां',
     categoryId: 'HOME_IMPROVEMENT',
     subcategories: [
-      { labelEn: 'Power Drills & Tools', labelHi: 'पावर ड्रिल और टूल्स', query: 'drill tools', categoryId: 'HOME_IMPROVEMENT', keywords: ['drill', 'tool', 'bosch', 'wrench', 'screwdriver'] },
-      { labelEn: 'Bathroom & Hardware', labelHi: 'बाथरूम और हार्डवेयर', query: 'bathroom hardware', categoryId: 'HOME_IMPROVEMENT', keywords: ['faucet', 'shower', 'lock', 'hardware'] },
-      { labelEn: 'Car Accessories', labelHi: 'कार एक्सेसरीज', query: 'car', categoryId: 'AUTOMOTIVE', keywords: ['car', 'dashcam', 'tyre', 'inflator'] },
-      { labelEn: 'Helmets & Riding', labelHi: 'हेलमेट और राइडिंग', query: 'helmet', categoryId: 'AUTOMOTIVE', keywords: ['helmet', 'bike', 'riding', 'gloves'] },
-      { labelEn: 'Toys & Board Games', labelHi: 'खिलौने और गेम्स', query: 'toys games', categoryId: 'TOYS_GAMES', keywords: ['toy', 'lego', 'board game', 'puzzle'] },
-      { labelEn: 'Bestseller Books', labelHi: 'बेस्टसेलर किताबें', query: 'books', categoryId: 'BOOKS', keywords: ['book', 'novel', 'atomic', 'paperback'] },
+      { labelEn: 'Power Drills & Tools', labelHi: 'पावर ड्रिल और टूल्स', query: 'drill tools', categoryId: 'HOME_IMPROVEMENT', keywords: ['drill machine', 'power drill', 'tool kit', 'wrench', 'screwdriver'], excludeKeywords: ['no-drill', 'no drill', 'bathroom', 'shelf', 'rack'], minPrice: 300 },
+      { labelEn: 'Bathroom & Hardware', labelHi: 'बाथरूम और हार्डवेयर', query: 'bathroom hardware', categoryId: 'HOME_IMPROVEMENT', keywords: ['faucet', 'shower head', 'door lock', 'bathroom shelf'], minPrice: 200 },
+      { labelEn: 'Car Accessories', labelHi: 'कार एक्सेसरीज', query: 'car', categoryId: 'AUTOMOTIVE', keywords: ['dashcam', 'tyre inflator', 'car vacuum', 'car charger'], excludeKeywords: ['balaclava', 'helmet'], minPrice: 250 },
+      { labelEn: 'Helmets & Riding', labelHi: 'हेलमेट और राइडिंग', query: 'helmet', categoryId: 'AUTOMOTIVE', keywords: ['full face helmet', 'helmet', 'riding gloves'], excludeKeywords: ['balaclava', 'mask', 'dust cover', 'cover of'], minPrice: 500 },
+      { labelEn: 'Toys & Board Games', labelHi: 'खिलौने और गेम्स', query: 'toys games', categoryId: 'TOYS_GAMES', keywords: ['lego', 'board game', 'puzzle', 'building blocks'], minPrice: 150 },
+      { labelEn: 'Bestseller Books', labelHi: 'बेस्टसेलर किताबें', query: 'books', categoryId: 'BOOKS', keywords: ['paperback', 'hardcover', 'atomic habits', 'novel'], minPrice: 100 },
     ],
   },
 ];
@@ -187,10 +189,18 @@ export function HomeSubcategoryDirectory({ deals }: HomeSubcategoryDirectoryProp
       const enrichedSubs = group.subcategories.map((sub) => {
         const keywordMatch = deals.find((d) => {
           if (!d.imageUrl) return false;
+          if (sub.minPrice && d.currentPrice < sub.minPrice) return false;
           const lower = d.title.toLowerCase();
+          if (sub.excludeKeywords?.some((ex) => lower.includes(ex))) return false;
           return sub.keywords.some((kw) => lower.includes(kw));
         });
-        const fallback = deals.find((d) => d.category === sub.categoryId && d.imageUrl);
+        const fallback = deals.find((d) => {
+          if (!d.imageUrl || d.category !== sub.categoryId) return false;
+          if (sub.minPrice && d.currentPrice < sub.minPrice) return false;
+          const lower = d.title.toLowerCase();
+          if (sub.excludeKeywords?.some((ex) => lower.includes(ex))) return false;
+          return true;
+        });
         const match = keywordMatch || fallback || null;
         return { ...sub, match };
       });

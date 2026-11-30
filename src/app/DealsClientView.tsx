@@ -49,11 +49,13 @@ import {
   Clock,
   Globe,
   Mic,
-  MicOff
+  MicOff,
+  ChevronDown,
+  ArrowRight
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { DealItem, CategoryId, BudgetFilter } from '@/types/deal';
+import { DealItem, CategoryId, BudgetFilter, StoreOffer } from '@/types/deal';
 import { PriceHistoryModal } from '@/components/PriceHistoryModal';
 import { SavedCartDrawer } from '@/components/SavedCartDrawer';
 import { StoreLogo } from '@/components/StoreLogo';
@@ -108,6 +110,7 @@ const SUPPORTED_PLATFORMS = [
 
 interface DealsClientViewProps {
   initialDeals: DealItem[];
+  catalogOffers?: StoreOffer[];
   mode?: 'home' | 'deals';
   initialCategory?: CategoryId;
   initialIntent?: string;
@@ -116,6 +119,7 @@ interface DealsClientViewProps {
 
 export default function DealsClientView({
   initialDeals,
+  catalogOffers = [],
   mode = 'home',
   initialCategory = 'ALL',
   initialIntent = 'all',
@@ -156,6 +160,9 @@ export default function DealsClientView({
   const [heroCountdown, setHeroCountdown] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const [showAllWithoutPagination, setShowAllWithoutPagination] = useState(false);
+  const [webSearchOffers, setWebSearchOffers] = useState<StoreOffer[]>([]);
+  const [webSearching, setWebSearching] = useState(false);
+  const [webSearchedQuery, setWebSearchedQuery] = useState('');
   const DEALS_PER_PAGE = 48;
 
   // Convert raw Amazon CDN image URL to local proxy URL or referrer-safe URL
@@ -500,6 +507,36 @@ export default function DealsClientView({
     [deals]
   );
 
+  // Merge live drops + evergreen catalog offers for accurate Home category/subcategory cards
+  const showcaseDeals = useMemo(() => {
+    if (!catalogOffers || catalogOffers.length === 0) return deals;
+    const nowIso = new Date().toISOString();
+    const mappedCatalog: DealItem[] = catalogOffers.map((offer, idx) => {
+      const orig = offer.originalPrice && offer.originalPrice > offer.price ? offer.originalPrice : offer.price;
+      const pct =
+        offer.discountPercentage ??
+        (orig > offer.price ? Math.round(((orig - offer.price) / orig) * 100) : 0);
+      return {
+        id: `cat-${idx}-${offer.title.slice(0, 24).replace(/\W+/g, '')}`,
+        title: offer.title,
+        url: offer.url,
+        imageUrl: offer.imageUrl || '',
+        currentPrice: offer.price,
+        originalPrice: orig,
+        discountPercentage: pct,
+        savings: Math.max(0, orig - offer.price),
+        category: 'ALL',
+        rating: offer.rating,
+        dealType: 'PRICE_DROP',
+        brandName: offer.store,
+        isAvailable: offer.inStock,
+        discoveredAt: offer.lastCheckedAt || nowIso,
+        lastCheckedAt: offer.lastCheckedAt || nowIso,
+      };
+    });
+    return [...deals, ...mappedCatalog];
+  }, [deals, catalogOffers]);
+
   // Pagination calculation
   const totalPages = Math.ceil(filteredDeals.length / DEALS_PER_PAGE) || 1;
   const paginatedDeals = useMemo(() => {
@@ -511,6 +548,49 @@ export default function DealsClientView({
   }, [filteredDeals, currentPage, DEALS_PER_PAGE, showAllWithoutPagination]);
 
   const formatINR = (num: number) => '₹' + Math.round(num).toLocaleString('en-IN');
+
+  const runInternetProductSearch = async (term: string) => {
+    const clean = term.trim();
+    if (clean.length < 2) return;
+    setWebSearching(true);
+    setWebSearchedQuery(clean);
+    try {
+      const res = await fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'search', query: clean }),
+      });
+      const data = await res.json();
+      if (data.success && data.result) {
+        const combinedWeb = [
+          ...(data.result.offers || []),
+          ...(data.result.recommendations || []),
+        ];
+        setWebSearchOffers(combinedWeb);
+      } else {
+        setWebSearchOffers([]);
+      }
+    } catch {
+      setWebSearchOffers([]);
+    } finally {
+      setWebSearching(false);
+    }
+  };
+
+  useEffect(() => {
+    if (mode !== 'deals') return;
+    const clean = searchQuery.trim();
+    if (clean.length < 3) {
+      setWebSearchOffers([]);
+      setWebSearchedQuery('');
+      return;
+    }
+    if (filteredDeals.length > 0) return;
+    const timer = setTimeout(() => {
+      void runInternetProductSearch(clean);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [mode, searchQuery, filteredDeals.length]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -605,75 +685,82 @@ export default function DealsClientView({
               </div>
             </Link>
 
-            {/* Right: Navigation Links & Utilities */}
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              <div className="flex items-center gap-1 p-1 rounded-2xl bg-stone-100/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800/90 overflow-x-auto no-scrollbar">
-                {/* All Deals Page link */}
-                <Link
-                  href="/deals"
-                  title="Browse all live deals"
-                  className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-all active:scale-95 shrink-0 ${
-                    mode === 'deals'
-                      ? 'bg-stone-950 dark:bg-white text-white dark:text-stone-950 shadow-xs'
-                      : 'text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 hover:text-stone-950 dark:hover:text-white'
-                  }`}
-                >
-                  <Flame className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-                  <span>{language === 'hi' ? 'डील्स' : 'Deals'}</span>
-                </Link>
+            {/* Center/Main: Standard Website Navigation Links (Uniform Color + Arrow Down Icon) */}
+            <nav
+              aria-label="Main Navigation"
+              className="flex items-center gap-1 sm:gap-5 overflow-x-auto no-scrollbar"
+            >
+              <Link
+                href="/"
+                className={`relative inline-flex items-center gap-1 py-2 px-2 text-xs sm:text-sm font-bold transition-colors shrink-0 ${
+                  mode === 'home'
+                    ? 'text-stone-950 dark:text-white'
+                    : 'text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white'
+                }`}
+              >
+                <span>{language === 'hi' ? 'होम' : 'Home'}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                {mode === 'home' && (
+                  <span className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-stone-950 dark:bg-white" />
+                )}
+              </Link>
 
-                <div className="w-px h-4 bg-stone-200 dark:bg-stone-800 shrink-0" />
+              <Link
+                href="/deals"
+                className={`relative inline-flex items-center gap-1 py-2 px-2 text-xs sm:text-sm font-bold transition-colors shrink-0 ${
+                  mode === 'deals'
+                    ? 'text-stone-950 dark:text-white'
+                    : 'text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white'
+                }`}
+              >
+                <span>{language === 'hi' ? 'डील्स' : 'Deals'}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                {mode === 'deals' && (
+                  <span className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-stone-950 dark:bg-white" />
+                )}
+              </Link>
 
-                {/* Scan deals */}
-                <button
-                  onClick={triggerManualScan}
-                  disabled={refreshing}
-                  title="Refresh latest deals"
-                  className="inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 hover:text-stone-950 dark:hover:text-white transition-all active:scale-95 shrink-0 disabled:opacity-60"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-orange-500' : 'text-stone-500 dark:text-stone-400'}`} />
-                  <span className="hidden sm:inline">{refreshing ? t.scanning : t.scan}</span>
-                </button>
+              <Link
+                href="/tracker"
+                className="inline-flex items-center gap-1 py-2 px-2 text-xs sm:text-sm font-bold text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white transition-colors shrink-0"
+              >
+                <span>{t.globalPrice}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+              </Link>
 
-                <div className="w-px h-4 bg-stone-200 dark:bg-stone-800 shrink-0" />
+              <Link
+                href="/wishlist"
+                className="inline-flex items-center gap-1 py-2 px-2 text-xs sm:text-sm font-bold text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white transition-colors shrink-0"
+              >
+                <span>{t.wishlist}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+              </Link>
+            </nav>
 
-                {/* Global Price Finder link */}
-                <Link
-                  href="/tracker"
-                  title="Search lowest price across the web & track real price history"
-                  className="inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-xs transition-all active:scale-95 shrink-0"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-200 animate-pulse shrink-0" />
-                  <Globe className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.globalPrice}</span>
-                </Link>
+            {/* Right: Scan + Theme/Share + Bag */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                onClick={triggerManualScan}
+                disabled={refreshing}
+                title="Refresh latest deals"
+                className="inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-semibold bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-all active:scale-95 shrink-0 disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-orange-500' : 'text-stone-500 dark:text-stone-400'}`} />
+                <span className="hidden md:inline">{refreshing ? t.scanning : t.scan}</span>
+              </button>
 
-                <div className="w-px h-4 bg-stone-200 dark:bg-stone-800 shrink-0" />
-
-                {/* Wishlist tracker link */}
-                <Link
-                  href="/wishlist"
-                  title="Wishlist Price Drop Tracker"
-                  className="inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 sm:px-3 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 hover:text-stone-950 dark:hover:text-white transition-all active:scale-95 shrink-0"
-                >
-                  <Bookmark className="w-3.5 h-3.5 text-orange-500" />
-                  <span>{t.wishlist}</span>
-                </Link>
-              </div>
-
-              {/* Utilities & Vault Bag */}
-              <div className="hidden xs:flex sm:flex items-center p-1 rounded-2xl bg-stone-100/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800/90 shrink-0">
+              <div className="hidden sm:flex items-center gap-1">
                 <button
                   onClick={toggleTheme}
                   title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-                  className="inline-flex items-center justify-center p-1.5 rounded-xl text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 transition active:scale-95"
+                  className="inline-flex items-center justify-center p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition active:scale-95"
                 >
                   {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-stone-700" />}
                 </button>
                 <button
                   onClick={handleCopyAppUrl}
                   title="Share BumperDeals"
-                  className="inline-flex items-center justify-center p-1.5 rounded-xl text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 transition active:scale-95"
+                  className="inline-flex items-center justify-center p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition active:scale-95"
                 >
                   {copiedAppUrl ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
                 </button>
@@ -851,13 +938,14 @@ export default function DealsClientView({
             href="/tracker"
             className="group rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-vault hover:shadow-vault-hover hover:-translate-y-1 hover:border-emerald-500/40 transition-all duration-300 flex flex-col"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-emerald-50 dark:bg-stone-950">
               <img
                 src="/features/price-tracker.jpg"
                 alt="Global Lowest Price Finder"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
-              <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/60 backdrop-blur-md text-emerald-300 border border-emerald-500/30">
+              <span className="z-10 inline-flex items-center gap-1.5 absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-white/95 text-emerald-800 border border-emerald-200 shadow-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 {language === 'hi' ? '20+ स्टोर्स' : '20+ Stores'}
               </span>
             </div>
@@ -883,13 +971,14 @@ export default function DealsClientView({
             href="/tracker"
             className="group rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-vault hover:shadow-vault-hover hover:-translate-y-1 hover:border-amber-500/40 transition-all duration-300 flex flex-col"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-amber-50 dark:bg-stone-950">
               <img
                 src="/features/price-history.jpg"
                 alt="Price History & Buy Timing"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
-              <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/60 backdrop-blur-md text-amber-300 border border-amber-500/30">
+              <span className="z-10 inline-flex items-center gap-1.5 absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-white/95 text-amber-800 border border-amber-200 shadow-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                 1M • 3M • 6M
               </span>
             </div>
@@ -911,21 +1000,18 @@ export default function DealsClientView({
           </Link>
 
           {/* Card 3: Verified Flash & Glitch Drops */}
-          <button
-            type="button"
-            onClick={() => {
-              handleSelectIntent('loot');
-              document.getElementById('deals-grid')?.scrollIntoView({ behavior: 'smooth' });
-            }}
+          <Link
+            href="/deals?intent=loot"
             className="group text-left rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-vault hover:shadow-vault-hover hover:-translate-y-1 hover:border-orange-500/40 transition-all duration-300 flex flex-col"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-orange-50 dark:bg-stone-950">
               <img
                 src="/features/flash-drops.jpg"
                 alt="Verified Flash Drops & Glitches"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
-              <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/60 backdrop-blur-md text-orange-300 border border-orange-500/30">
+              <span className="z-10 inline-flex items-center gap-1.5 absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-white/95 text-orange-800 border border-orange-200 shadow-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
                 {language === 'hi' ? '80%+ ऑफ' : '80%+ Glitches'}
               </span>
             </div>
@@ -944,20 +1030,21 @@ export default function DealsClientView({
                 {language === 'hi' ? 'ग्लिच देखें →' : 'Filter Glitches →'}
               </span>
             </div>
-          </button>
+          </Link>
 
           {/* Card 4: Smart Wishlist & Alerts */}
           <Link
             href="/wishlist"
             className="group rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 overflow-hidden shadow-vault hover:shadow-vault-hover hover:-translate-y-1 hover:border-rose-500/40 transition-all duration-300 flex flex-col"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-950">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-rose-50 dark:bg-stone-950">
               <img
                 src="/features/price-alerts.jpg"
                 alt="Smart Wishlist & Price Alerts"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
-              <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/60 backdrop-blur-md text-amber-200 border border-amber-400/30">
+              <span className="z-10 inline-flex items-center gap-1.5 absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-white/95 text-rose-800 border border-rose-200 shadow-sm">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                 {language === 'hi' ? 'टारगेट अलर्ट' : 'Target Alerts'}
               </span>
             </div>
@@ -1029,7 +1116,7 @@ export default function DealsClientView({
                 </span>{' '}
                 {language === 'hi' ? 'बचत' : 'Savings'}
               </span>
-              <span className="text-emerald-500/70 select-none">••••</span>
+              <span className="text-emerald-500/70 select-none">•••••</span>
               <span className="text-teal-200">
                 <span className="text-white font-black">20+</span>{' '}
                 {language === 'hi' ? 'स्टोर्स' : 'Stores'}
@@ -1038,19 +1125,19 @@ export default function DealsClientView({
               <span className="bg-gradient-to-r from-emerald-200 via-lime-200 to-amber-200 bg-clip-text text-transparent font-extrabold">
                 {language === 'hi' ? '6M हिस्ट्री और ट्रैकर' : '6M History & Tracker'}
               </span>
-              <span className="text-emerald-500/70 select-none">•••••••</span>
+              <span className="text-emerald-500/70 select-none">•••••</span>
             </div>
           </div>
         </section>
 
             {/* HOME CATEGORY SHOWCASE (12+ Calm Pastel Cards + View More + View All Deals) */}
-            <HomeCategoryShowcase deals={deals} />
+            <HomeCategoryShowcase deals={showcaseDeals} />
 
             {/* 10 CALM DARK-GREEN COLLECTION CONTAINERS (5 Products Each) */}
-            <HomeCollectionContainers deals={deals} />
+            <HomeCollectionContainers deals={showcaseDeals} />
 
             {/* 10 SOFT GREY SUBCATEGORY DIRECTORY CONTAINERS (6 Subcategories Each) */}
-            <HomeSubcategoryDirectory deals={deals} />
+            <HomeSubcategoryDirectory deals={showcaseDeals} />
 
             {/* ANIMATED BRAND NETWORK MARQUEE (All Top Brands + Category Tabs) */}
             <HomeBrandsMarquee />
@@ -1063,8 +1150,9 @@ export default function DealsClientView({
           </>
         ) : (
           <>
-            {/* METRIC HIGHLIGHTS CARDS (DropVault Bento Stat Cards - Strictly 4 in a single horizontal row) */}
-        <div className="grid grid-cols-4 gap-2 sm:gap-4 mb-8 w-full" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+            {/* METRIC HIGHLIGHTS CARDS (Hidden while actively searching so results appear immediately at top) */}
+        {!searchQuery.trim() && (
+          <div className="grid grid-cols-4 gap-2 sm:gap-4 mb-8 w-full" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
           {/* Card 1: All Verified Deals */}
           <button
             type="button"
@@ -1183,10 +1271,11 @@ export default function DealsClientView({
               {selectedDealType === 'PRICE_GLITCH' ? '✓ Filter active' : '80%+ error prices'}
             </p>
           </button>
-        </div>
+          </div>
+        )}
 
-        {/* 2. HIGH-CONTRAST BENTO HERO & FLASH DROP BANNER */}
-        {heroDeal && (
+        {/* 2. HIGH-CONTRAST BENTO HERO & FLASH DROP BANNER (Hidden while actively searching) */}
+        {!searchQuery.trim() && heroDeal && (
           <section aria-label="Featured Hourly Flash Drop" className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-10">
             {/* Primary Flash Hero Tile (8 cols) */}
             <div className="lg:col-span-8 rounded-3xl bg-white dark:bg-stone-900 border border-stone-200/90 dark:border-stone-800 p-6 sm:p-8 shadow-vault hover:shadow-vault-hover hover:border-orange-500/30 transition-all duration-300 relative overflow-hidden flex flex-col justify-between">
@@ -1323,36 +1412,72 @@ export default function DealsClientView({
 
             {/* Secondary Bento Column (4 cols) */}
             <div className="lg:col-span-4 flex flex-col gap-5">
-              {/* Tile A: Stackable Code Card */}
+              {/* Tile A: Live Bank & Card Offers Hub */}
               <div className="rounded-3xl bg-stone-950 dark:bg-stone-900 text-white p-6 shadow-vault flex flex-col justify-between flex-1 relative overflow-hidden border border-stone-800">
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-orange-300 text-[11px] font-mono font-bold">
-                    <Ticket className="w-3.5 h-3.5" />
-                    PRO TIP: BANK OFFERS
+                    <CreditCard className="w-3.5 h-3.5" />
+                    BANK & CARD OFFERS
                   </span>
-                  <span className="text-[11px] font-mono text-stone-400">Instant Off</span>
+                  <span className="text-[11px] font-mono text-stone-400">
+                    {bankOfferCount} Live Deals
+                  </span>
                 </div>
 
                 <div>
-                  <h2 className="text-lg sm:text-xl font-bold tracking-tight">
+                  <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">
                     Stack Up to ₹2,000 on Cards
                   </h2>
                   <p className="text-xs text-stone-300 mt-1 leading-relaxed">
-                    Check card offers on HDFC, ICICI, SBI & OneCard at checkout for stacked instant discounts.
+                    Filter live deals with instant bank &amp; credit card discounts at checkout.
                   </p>
+
+                  {/* Interactive Bank Pills */}
+                  <div className="mt-3.5 flex flex-wrap gap-1.5">
+                    {['HDFC', 'ICICI', 'SBI', 'OneCard'].map((bank) => (
+                      <button
+                        key={bank}
+                        type="button"
+                        onClick={() => {
+                          setOnlyBankOffers(true);
+                          document.getElementById('curated-deals-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[11px] font-bold text-stone-200 hover:bg-white/20 hover:border-white/30 hover:text-white transition"
+                      >
+                        {bank}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-                  <div className="px-3.5 py-2 rounded-xl bg-white/10 border border-dashed border-white/25 font-mono text-sm font-bold tracking-wider text-amber-300">
-                    BANKOFFER
-                  </div>
                   <button
                     type="button"
-                    onClick={() => handleCopyCoupon('BANKOFFER')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-stone-100 text-stone-950 text-xs font-bold transition-all active:scale-95"
+                    onClick={() => {
+                      if (onlyBankOffers) {
+                        setOnlyBankOffers(false);
+                      } else {
+                        setOnlyBankOffers(true);
+                        document.getElementById('curated-deals-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }
+                    }}
+                    className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-95 ${
+                      onlyBankOffers
+                        ? 'bg-emerald-800 hover:bg-emerald-700 text-emerald-100 border border-emerald-500/40'
+                        : 'bg-emerald-700 hover:bg-emerald-600 text-white shadow-sm'
+                    }`}
                   >
-                    {copiedCouponCode === 'BANKOFFER' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedCouponCode === 'BANKOFFER' ? 'Copied' : 'Copy'}</span>
+                    {onlyBankOffers ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Showing Bank Offers ({bankOfferCount}) • Clear</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>View Bank Offer Deals</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -1403,78 +1528,86 @@ export default function DealsClientView({
         </div>
 
         {/* 4. FEED HEADER & COMPACT CONTROLS */}
-        <section aria-label="Curated Deals Feed">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-            <div>
+        <section id="curated-deals-feed" aria-label="Curated Deals Feed">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
+            <div className="shrink-0">
               <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-950 dark:text-white">
                 Live Audited Drops
               </h2>
               <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 mt-0.5">
-                Showing {filteredDeals.length} deals • Updated via auto-audit
+                Showing {filteredDeals.length} deals
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
               {/* Verified Filter toggle */}
               <button
                 onClick={() => setOnlyVerifiedBrands(!onlyVerifiedBrands)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                className={`h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-semibold border transition whitespace-nowrap ${
                   onlyVerifiedBrands
-                    ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
-                    : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
+                    ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
+                    : 'bg-white dark:bg-slate-900 text-stone-700 dark:text-slate-200 border-stone-200 dark:border-slate-700/80 hover:border-stone-300 dark:hover:border-slate-600 hover:bg-stone-50 dark:hover:bg-slate-800/80'
                 }`}
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Verified Brands ({verifiedCount})</span>
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Verified ({verifiedCount})</span>
               </button>
 
               {/* Bank Offers Filter Toggle */}
               <button
                 onClick={() => setOnlyBankOffers(!onlyBankOffers)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                className={`h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-semibold border transition whitespace-nowrap ${
                   onlyBankOffers
-                    ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
-                    : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
+                    ? 'bg-blue-600 text-white border-blue-500 shadow-xs'
+                    : 'bg-white dark:bg-slate-900 text-stone-700 dark:text-slate-200 border-stone-200 dark:border-slate-700/80 hover:border-stone-300 dark:hover:border-slate-600 hover:bg-stone-50 dark:hover:bg-slate-800/80'
                 }`}
               >
-                <CreditCard className="w-3.5 h-3.5" />
-                <span>Bank Offers ({bankOfferCount})</span>
+                <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Bank Offers ({bankOfferCount})</span>
               </button>
 
               {/* Minimum Rating Filter */}
-              <select
-                value={minRating}
-                onChange={(e) => setMinRating(parseFloat(e.target.value))}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 focus:outline-none focus:border-stone-950 dark:focus:border-white"
-              >
-                <option value="0">All Ratings</option>
-                <option value="4.5">★ 4.5 & up (Top Rated)</option>
-                <option value="4.0">★ 4.0 & up (Great)</option>
-                <option value="3.5">★ 3.5 & up (Good)</option>
-                <option value="3.0">★ 3.0 & up</option>
-              </select>
+              <div className="relative h-9 rounded-xl bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700/80 hover:border-stone-300 dark:hover:border-slate-600 focus-within:ring-2 focus-within:ring-stone-950/10 dark:focus-within:ring-white/10 transition overflow-hidden">
+                <select
+                  value={minRating}
+                  onChange={(e) => setMinRating(parseFloat(e.target.value))}
+                  aria-label="Minimum Rating"
+                  className="h-full w-full sm:w-auto appearance-none bg-transparent border-0 pl-3 pr-8 text-xs font-semibold text-stone-700 dark:text-slate-200 focus:outline-none cursor-pointer"
+                >
+                  <option value="0" className="bg-white dark:bg-slate-900">All Ratings</option>
+                  <option value="4.5" className="bg-white dark:bg-slate-900">★ 4.5 & up (Top Rated)</option>
+                  <option value="4.0" className="bg-white dark:bg-slate-900">★ 4.0 & up (Great)</option>
+                  <option value="3.5" className="bg-white dark:bg-slate-900">★ 3.5 & up (Good)</option>
+                  <option value="3.0" className="bg-white dark:bg-slate-900">★ 3.0 & up</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-stone-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
 
               {/* Deal Type Filter */}
-              <select
-                value={selectedDealType}
-                onChange={(e) => setSelectedDealType(e.target.value)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 focus:outline-none focus:border-stone-950 dark:focus:border-white"
-              >
-                <option value="ALL">All Deal Types</option>
-                <option value="LIGHTNING_DEAL">⚡ Lightning Drops</option>
-                <option value="DEAL_OF_THE_DAY">☀️ Deal of the Day (24H)</option>
-                <option value="BEST_DEAL_7DAY">🗓️ 7-Day / Best Deals</option>
-                <option value="PRICE_GLITCH">🔥 Glitches (80%+)</option>
-                <option value="PRICE_DROP">🏷️ Price Drops</option>
-                <option value="COUPON">🎟️ Coupons ({couponCount})</option>
-                <option value="PRIME_EXCLUSIVE">👑 Prime Exclusive</option>
-                <option value="OUTLET_OVERSTOCK">📦 Outlet Overstock</option>
-                <option value="CLEARANCE">🏷️ Clearance Liquidation</option>
-              </select>
+              <div className="relative h-9 rounded-xl bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700/80 hover:border-stone-300 dark:hover:border-slate-600 focus-within:ring-2 focus-within:ring-stone-950/10 dark:focus-within:ring-white/10 transition overflow-hidden">
+                <select
+                  value={selectedDealType}
+                  onChange={(e) => setSelectedDealType(e.target.value)}
+                  aria-label="Deal Type"
+                  className="h-full w-full sm:w-auto appearance-none bg-transparent border-0 pl-3 pr-8 text-xs font-semibold text-stone-700 dark:text-slate-200 focus:outline-none cursor-pointer"
+                >
+                  <option value="ALL" className="bg-white dark:bg-slate-900">All Deal Types</option>
+                  <option value="LIGHTNING_DEAL" className="bg-white dark:bg-slate-900">⚡ Lightning Drops</option>
+                  <option value="DEAL_OF_THE_DAY" className="bg-white dark:bg-slate-900">☀️ Deal of the Day (24H)</option>
+                  <option value="BEST_DEAL_7DAY" className="bg-white dark:bg-slate-900">🗓️ 7-Day / Best Deals</option>
+                  <option value="PRICE_GLITCH" className="bg-white dark:bg-slate-900">🔥 Glitches (80%+)</option>
+                  <option value="PRICE_DROP" className="bg-white dark:bg-slate-900">🏷️ Price Drops</option>
+                  <option value="COUPON" className="bg-white dark:bg-slate-900">🎟️ Coupons ({couponCount})</option>
+                  <option value="PRIME_EXCLUSIVE" className="bg-white dark:bg-slate-900">👑 Prime Exclusive</option>
+                  <option value="OUTLET_OVERSTOCK" className="bg-white dark:bg-slate-900">📦 Outlet Overstock</option>
+                  <option value="CLEARANCE" className="bg-white dark:bg-slate-900">🏷️ Clearance Liquidation</option>
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-stone-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
 
               {/* Min Discount Slider */}
-              <div className="flex items-center gap-2 bg-white dark:bg-stone-900 px-3 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 text-xs">
-                <span className="text-stone-600 dark:text-stone-400 whitespace-nowrap font-mono">Min: {minDiscount}%</span>
+              <div className="h-9 flex items-center justify-between gap-2.5 bg-white dark:bg-slate-900 px-3 rounded-xl border border-stone-200 dark:border-slate-700/80 text-xs font-semibold text-stone-700 dark:text-slate-200">
+                <span className="whitespace-nowrap font-mono text-[11px]">Min: {minDiscount}%</span>
                 <input
                   type="range"
                   min="0"
@@ -1482,53 +1615,290 @@ export default function DealsClientView({
                   step="5"
                   value={minDiscount}
                   onChange={(e) => setMinDiscount(parseInt(e.target.value, 10))}
+                  aria-label="Minimum Discount Percentage"
                   className="w-16 sm:w-20 accent-orange-600 cursor-pointer"
                 />
               </div>
 
               {/* Sort by dropdown */}
-              <div className="flex items-center gap-1.5">
+              <div className="relative h-9 rounded-xl bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700/80 hover:border-stone-300 dark:hover:border-slate-600 focus-within:ring-2 focus-within:ring-stone-950/10 dark:focus-within:ring-white/10 transition overflow-hidden">
                 <select
                   value={sortBy}
                   onChange={(e: any) => setSortBy(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-800 dark:text-stone-200 focus:outline-none focus:border-stone-950 dark:focus:border-white"
+                  aria-label="Sort Deals"
+                  className="h-full w-full sm:w-auto appearance-none bg-transparent border-0 pl-3 pr-8 text-xs font-semibold text-stone-700 dark:text-slate-200 focus:outline-none cursor-pointer"
                 >
-                  <option value="discount">Highest Drop %</option>
-                  <option value="latest">Latest Discovered</option>
-                  <option value="savings">Max ₹ Savings</option>
-                  <option value="price-asc">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
+                  <option value="discount" className="bg-white dark:bg-slate-900">Highest Drop %</option>
+                  <option value="latest" className="bg-white dark:bg-slate-900">Latest Discovered</option>
+                  <option value="savings" className="bg-white dark:bg-slate-900">Max ₹ Savings</option>
+                  <option value="price-asc" className="bg-white dark:bg-slate-900">Price: Low to High</option>
+                  <option value="price-desc" className="bg-white dark:bg-slate-900">Price: High to Low</option>
                 </select>
+                <ChevronDown className="w-3.5 h-3.5 text-stone-400 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
               </div>
             </div>
           </div>
 
-          {/* 5. CONVERSION-FOCUSED DEAL CARDS GRID (3 COLUMNS) */}
-          {filteredDeals.length === 0 ? (
-            <div className="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-12 text-center my-6 shadow-vault">
-              <div className="w-12 h-12 rounded-2xl bg-stone-100 dark:bg-stone-800 text-stone-500 flex items-center justify-center mx-auto mb-3">
-                <SearchX className="w-6 h-6" />
+          {/* Live Internet Search Banner when user searches on /deals */}
+          {searchQuery.trim().length >= 3 && (
+            <div className="mb-5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-500/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-stone-700 dark:text-stone-200">
+                <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>
+                  {language === 'hi'
+                    ? `"${searchQuery.trim()}" को 20+ इंटरनेट स्टोर्स पर खोजें (भले ही यह ड्रॉप्स में न हो)`
+                    : `Explore "${searchQuery.trim()}" across 20+ internet stores (even if not in Drops)`}
+                </span>
               </div>
-              <h3 className="text-base font-bold text-stone-950 dark:text-white">No matching drops found</h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-md mx-auto">
-                Try clearing search terms or resetting filters to browse all active offers.
-              </p>
               <button
                 type="button"
-                onClick={() => {
-                  setActiveCategory('ALL');
-                  setActiveIntent('all');
-                  setActiveBudget('ALL');
-                  setMinDiscount(0);
-                  setSelectedDealType('ALL');
-                  setOnlyVerifiedBrands(false);
-                  setOnlyBankOffers(false);
-                  setSearchQuery('');
-                }}
-                className="mt-4 px-4 py-2 rounded-xl bg-stone-950 dark:bg-white text-white dark:text-stone-950 text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors"
+                onClick={() => void runInternetProductSearch(searchQuery)}
+                disabled={webSearching}
+                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
               >
-                Reset All Filters
+                <RefreshCw className={`w-3.5 h-3.5 ${webSearching ? 'animate-spin' : ''}`} />
+                <span>
+                  {webSearching
+                    ? language === 'hi'
+                      ? 'इंटरनेट स्कैन हो रहा है...'
+                      : 'Searching Web...'
+                    : language === 'hi'
+                    ? 'पूरे इंटरनेट पर खोजें'
+                    : 'Search Entire Web'}
+                </span>
               </button>
+            </div>
+          )}
+
+          {/* Show Live Internet Results even when some Drops also matched */}
+          {filteredDeals.length > 0 && webSearchOffers.length > 0 && (
+            <div className="mb-6 rounded-3xl bg-white dark:bg-stone-900 border border-emerald-500/30 p-4 sm:p-5 shadow-vault">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
+                  {webSearchOffers.length} {language === 'hi' ? 'लाइव इंटरनेट ऑफर्स' : 'Live Internet Offers'} &ldquo;{webSearchedQuery}&rdquo;
+                </span>
+                <Link
+                  href={`/tracker?q=${encodeURIComponent(webSearchedQuery)}`}
+                  className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                >
+                  {language === 'hi' ? 'प्राइस हिस्ट्री देखें →' : 'View Price History →'}
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {webSearchOffers.slice(0, 16).map((offer, idx) => (
+                  <a
+                    key={`web-${offer.store}-${offer.price}-${idx}`}
+                    href={injectAffiliateTag(offer.url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3 rounded-2xl bg-stone-50 dark:bg-stone-950/60 border border-stone-200 dark:border-stone-800 hover:border-emerald-500/40 transition flex flex-col justify-between gap-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <StoreLogo store={offer.store} url={offer.url} size="sm" />
+                        <span className="text-[11px] font-bold text-stone-800 dark:text-stone-200">{offer.store}</span>
+                      </div>
+                      {idx === 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-emerald-600 text-white">LOWEST</span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-stone-600 dark:text-stone-300 line-clamp-1">{offer.title}</p>
+                    <div className="font-mono font-black text-sm text-emerald-700 dark:text-emerald-400">
+                      {formatINR(offer.price)}
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 5. CONVERSION-FOCUSED DEAL CARDS GRID (3 COLUMNS) */}
+          {filteredDeals.length === 0 ? (
+            <div className="space-y-6 my-6">
+              {webSearching ? (
+                <div className="rounded-3xl bg-white dark:bg-stone-900 border border-emerald-500/30 p-10 text-center shadow-vault">
+                  <RefreshCw className="w-8 h-8 text-emerald-500 animate-spin mx-auto mb-3" />
+                  <h3 className="text-base font-bold text-stone-950 dark:text-white">
+                    {language === 'hi'
+                      ? `"${searchQuery}" के लिए पूरे इंटरनेट पर खोज रहे हैं...`
+                      : `Searching 20+ internet stores for "${searchQuery}"...`}
+                  </h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">
+                    Amazon India • Flipkart • Croma • Reliance Digital • Snapdeal • Web
+                  </p>
+                </div>
+              ) : webSearchOffers.length > 0 ? (
+                <div className="space-y-5">
+                  {/* Sleek Results Header */}
+                  <div className="rounded-3xl bg-gradient-to-r from-stone-950 via-stone-900 to-emerald-950 text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-stone-800 shadow-lg">
+                    <div>
+                      <div className="inline-flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400 mb-1">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                        <span>{language === 'hi' ? 'लाइव इंटरनेट रिज़ल्ट्स' : 'LIVE INTERNET RESULTS'}</span>
+                      </div>
+                      <h3 className="text-lg sm:text-xl font-black tracking-tight text-white">
+                        {webSearchOffers.length} {language === 'hi' ? 'स्टोर ऑफर्स मिले' : 'Store Offers Found'} &ldquo;{webSearchedQuery}&rdquo;
+                      </h3>
+                      {webSearchOffers[0] && (
+                        <p className="text-xs text-stone-300 mt-1">
+                          {language === 'hi' ? 'सबसे कम कीमत:' : 'Lowest found:'}{' '}
+                          <span className="font-mono font-black text-emerald-400">
+                            {formatINR(webSearchOffers[0].price)}
+                          </span>{' '}
+                          via {webSearchOffers[0].store}
+                        </p>
+                      )}
+                    </div>
+                    <Link
+                      href={`/tracker?q=${encodeURIComponent(webSearchedQuery)}`}
+                      className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 text-xs font-extrabold transition shrink-0 inline-flex items-center gap-1.5 self-start sm:self-auto"
+                    >
+                      <BarChart3 className="w-4 h-4" />
+                      <span>{language === 'hi' ? 'प्राइस हिस्ट्री ट्रैक करें →' : 'Track Price History →'}</span>
+                    </Link>
+                  </div>
+
+                  {/* Uniform 3-Column E-Commerce Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {webSearchOffers.map((offer, idx) => {
+                      const isWinner = idx === 0;
+                      const discountPct =
+                        offer.discountPercentage ||
+                        (offer.originalPrice && offer.originalPrice > offer.price
+                          ? Math.round(((offer.originalPrice - offer.price) / offer.originalPrice) * 100)
+                          : 0);
+
+                      return (
+                        <article
+                          key={`${offer.store}-${offer.price}-${idx}`}
+                          className={`group rounded-3xl bg-white dark:bg-stone-900 border shadow-vault hover:shadow-vault-hover hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between overflow-hidden ${
+                            isWinner
+                              ? 'border-emerald-500/60 ring-1 ring-emerald-500/20'
+                              : 'border-stone-200/90 dark:border-stone-800 hover:border-stone-300 dark:hover:border-stone-700'
+                          }`}
+                        >
+                          <div>
+                            {/* Image Stage */}
+                            <div className="relative aspect-[4/3] w-full bg-white p-5 border-b border-stone-100 dark:border-stone-800 flex items-center justify-center overflow-hidden">
+                              {offer.imageUrl ? (
+                                <img
+                                  src={getProxiedImageUrl(offer.imageUrl)}
+                                  alt={offer.title}
+                                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                                />
+                              ) : (
+                                <div className="flex flex-col items-center gap-2 text-stone-300">
+                                  <Globe className="w-10 h-10" />
+                                  <span className="text-[10px] font-mono uppercase">{offer.store}</span>
+                                </div>
+                              )}
+
+                              {/* Top-Left Badge */}
+                              <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                                {isWinner && (
+                                  <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-black bg-emerald-600 text-white shadow-sm">
+                                    LOWEST ON WEB
+                                  </span>
+                                )}
+                                {discountPct > 0 && (
+                                  <span className="px-2 py-1 rounded-full text-[10px] font-mono font-extrabold bg-orange-600 text-white shadow-sm">
+                                    -{discountPct}%
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Bottom-Left Store Pill */}
+                              <div className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/95 dark:bg-stone-900/95 border border-stone-200/90 dark:border-stone-700 shadow-xs">
+                                <StoreLogo store={offer.store} url={offer.url} size="sm" />
+                                <span className="text-[11px] font-bold text-stone-900 dark:text-white">
+                                  {offer.store}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Body */}
+                            <div className="p-4 sm:p-5">
+                              <h4 className="text-sm font-bold text-stone-900 dark:text-stone-100 line-clamp-2 leading-snug min-h-[2.5rem]">
+                                {offer.title}
+                              </h4>
+
+                              <div className="mt-3 flex items-baseline justify-between gap-2">
+                                <div className="flex items-baseline gap-2">
+                                  <span className="text-xl font-black font-mono text-emerald-700 dark:text-emerald-400">
+                                    {formatINR(offer.price)}
+                                  </span>
+                                  {offer.originalPrice && offer.originalPrice > offer.price && (
+                                    <span className="text-xs font-mono line-through text-stone-400">
+                                      {formatINR(offer.originalPrice)}
+                                    </span>
+                                  )}
+                                </div>
+                                {offer.rating ? (
+                                  <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-amber-600 dark:text-amber-400">
+                                    <Star className="w-3.5 h-3.5 fill-current" />
+                                    {offer.rating.toFixed(1)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Card Footer Actions */}
+                          <div className="px-4 sm:px-5 pb-4 sm:pb-5 flex items-center gap-2">
+                            <Link
+                              href={`/tracker?q=${encodeURIComponent(offer.title.split(' ').slice(0, 6).join(' '))}`}
+                              className="px-3 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs font-bold inline-flex items-center gap-1.5 transition"
+                              title="Track Price History"
+                            >
+                              <BarChart3 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <span>{language === 'hi' ? 'हिस्ट्री' : 'History'}</span>
+                            </Link>
+                            <a
+                              href={injectAffiliateTag(offer.url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition ${
+                                isWinner
+                                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm'
+                                  : 'bg-stone-950 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-stone-950'
+                              }`}
+                            >
+                              <span>{language === 'hi' ? 'स्टोर पर देखें' : 'Visit Store'}</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-3xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 p-12 text-center shadow-vault">
+                  <div className="w-12 h-12 rounded-2xl bg-stone-100 dark:bg-stone-800 text-stone-500 flex items-center justify-center mx-auto mb-3">
+                    <SearchX className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-base font-bold text-stone-950 dark:text-white">No matching drops found</h3>
+                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-md mx-auto">
+                    Try searching a product name to scan 20+ stores across the web, or reset filters to browse all active offers.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveCategory('ALL');
+                      setActiveIntent('all');
+                      setActiveBudget('ALL');
+                      setMinDiscount(0);
+                      setSelectedDealType('ALL');
+                      setOnlyVerifiedBrands(false);
+                      setOnlyBankOffers(false);
+                      setSearchQuery('');
+                    }}
+                    className="mt-4 px-4 py-2 rounded-xl bg-stone-950 dark:bg-white text-white dark:text-stone-950 text-xs font-semibold hover:bg-stone-800 dark:hover:bg-stone-200 transition-colors"
+                  >
+                    Reset All Filters
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <>

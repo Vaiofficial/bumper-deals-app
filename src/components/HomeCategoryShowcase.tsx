@@ -16,6 +16,8 @@ interface CategoryShowcaseConfig {
   titleHi: string;
   categoryId: CategoryId;
   keywords: string[];
+  excludeKeywords?: string[];
+  minPrice?: number;
   bgClass: string;
   accentClass: string;
 }
@@ -23,10 +25,12 @@ interface CategoryShowcaseConfig {
 const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
   {
     id: 'smartphones',
-    titleEn: 'Smartphones & Gadgets',
+    titleEn: 'Smartphones & 5G',
     titleHi: 'स्मार्टफोन और 5G',
     categoryId: 'MOBILES',
-    keywords: ['smartphone', '5g', 'mobile', 'iphone', 'galaxy', 'redmi', 'oneplus'],
+    keywords: ['smartphone', '5g', 'iphone', 'galaxy', 'redmi', 'oneplus', 'iqoo', 'poco', 'realme'],
+    excludeKeywords: ['holder', 'stand', 'adapter', 'cable', 'cover', 'case', 'glass', 'charger', 'tripod', 'mount'],
+    minPrice: 5000,
     bgClass: 'bg-sky-50/80 dark:bg-sky-950/25 border-sky-200/70 dark:border-sky-800/40',
     accentClass: 'text-sky-700 dark:text-sky-300',
   },
@@ -35,7 +39,9 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Shoes & Sneakers',
     titleHi: 'जूते और स्नीकर्स',
     categoryId: 'FASHION',
-    keywords: ['shoe', 'sneaker', 'running', 'puma', 'adidas', 'nike', 'campus', 'crocs'],
+    keywords: ['running shoes', 'sneakers', 'walking shoes', 'sports shoes', 'puma', 'adidas', 'nike', 'campus', 'crocs'],
+    excludeKeywords: ['rack', 'polish', 'lace', 'bag', 'cleaner', 'brush'],
+    minPrice: 300,
     bgClass: 'bg-rose-50/80 dark:bg-rose-950/25 border-rose-200/70 dark:border-rose-800/40',
     accentClass: 'text-rose-700 dark:text-rose-300',
   },
@@ -44,7 +50,8 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Face Moisturizer',
     titleHi: 'फेस मॉइस्चराइज़र',
     categoryId: 'BEAUTY_GROOMING',
-    keywords: ['moisturizer', 'cream', 'lotion', 'serum', 'hydrating', 'sunscreen'],
+    keywords: ['moisturizer', 'moisturiser', 'face cream', 'hydrating gel', 'sunscreen'],
+    excludeKeywords: ['dog', 'pet', 'kitchen', 'shampoo', 'dish'],
     bgClass: 'bg-amber-50/80 dark:bg-amber-950/25 border-amber-200/70 dark:border-amber-800/40',
     accentClass: 'text-amber-700 dark:text-amber-300',
   },
@@ -53,7 +60,8 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Deodorants & Perfumes',
     titleHi: 'डिओडोरेंट और परफ्यूम',
     categoryId: 'BEAUTY_GROOMING',
-    keywords: ['deodorant', 'perfume', 'fragrance', 'body spray', 'edp', 'cologne'],
+    keywords: ['deodorant', 'perfume', 'eau de parfum', 'body spray', 'cologne'],
+    excludeKeywords: ['dog', 'pet', 'cat', 'room', 'car', 'toilet'],
     bgClass: 'bg-violet-50/80 dark:bg-violet-950/25 border-violet-200/70 dark:border-violet-800/40',
     accentClass: 'text-violet-700 dark:text-violet-300',
   },
@@ -62,7 +70,9 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Furniture & Home',
     titleHi: 'फर्नीचर और होम',
     categoryId: 'HOME_KITCHEN',
-    keywords: ['chair', 'table', 'rack', 'shelf', 'furniture', 'desk', 'organizer', 'storage'],
+    keywords: ['office chair', 'study table', 'work desk', 'bookshelf', 'shoe rack', 'wooden table', 'sofa', 'furniture'],
+    excludeKeywords: ['cleaning', 'brush', 'tap', 'kit', 'laptop', 'cloth'],
+    minPrice: 700,
     bgClass: 'bg-emerald-50/80 dark:bg-emerald-950/25 border-emerald-200/70 dark:border-emerald-800/40',
     accentClass: 'text-emerald-700 dark:text-emerald-300',
   },
@@ -71,7 +81,8 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Tiffin Boxes & Flasks',
     titleHi: 'टिफिन बॉक्स और फ्लास्क',
     categoryId: 'HOME_KITCHEN',
-    keywords: ['tiffin', 'lunch box', 'bottle', 'flask', 'milton', 'cello', 'container'],
+    keywords: ['tiffin', 'lunch box', 'water bottle', 'thermosteel', 'insulated bottle', 'flask'],
+    excludeKeywords: ['cleaner', 'cleaning', 'spray', 'brush', 'keyboard', 'cookware', 'kettle'],
     bgClass: 'bg-teal-50/80 dark:bg-teal-950/25 border-teal-200/70 dark:border-teal-800/40',
     accentClass: 'text-teal-700 dark:text-teal-300',
   },
@@ -80,7 +91,8 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Face Wash & Cleansers',
     titleHi: 'फेस वॉश और स्किनकेयर',
     categoryId: 'BEAUTY_GROOMING',
-    keywords: ['face wash', 'facewash', 'cleanser', 'scrub', 'garnier', 'nivea', 'cetaphil'],
+    keywords: ['face wash', 'facewash', 'facial cleanser', 'cetaphil'],
+    excludeKeywords: ['dish', 'wire', 'kitchen', 'shampoo', 'utensil'],
     bgClass: 'bg-cyan-50/80 dark:bg-cyan-950/25 border-cyan-200/70 dark:border-cyan-800/40',
     accentClass: 'text-cyan-700 dark:text-cyan-300',
   },
@@ -89,7 +101,8 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Shampoo & Haircare',
     titleHi: 'शैंपू और हेयरकेयर',
     categoryId: 'BEAUTY_GROOMING',
-    keywords: ['shampoo', 'conditioner', 'hair oil', 'hair', 'loreal', 'dove'],
+    keywords: ['shampoo', 'hair conditioner', 'hair serum', 'hair oil'],
+    excludeKeywords: ['towel', 'cap', 'brush', 'dryer', 'straightener'],
     bgClass: 'bg-purple-50/80 dark:bg-purple-950/25 border-purple-200/70 dark:border-purple-800/40',
     accentClass: 'text-purple-700 dark:text-purple-300',
   },
@@ -98,7 +111,8 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Brushes & Grooming',
     titleHi: 'ब्रश और ग्रूमिंग',
     categoryId: 'BEAUTY_GROOMING',
-    keywords: ['brush', 'toothbrush', 'trimmer', 'grooming', 'shaver', 'oral'],
+    keywords: ['toothbrush', 'electric toothbrush', 'oral-b', 'beard trimmer', 'shaver'],
+    excludeKeywords: ['laptop', 'keyboard', 'cleaning kit', 'shoe', 'toilet', 'holder', 'shelf', 'rack'],
     bgClass: 'bg-indigo-50/80 dark:bg-indigo-950/25 border-indigo-200/70 dark:border-indigo-800/40',
     accentClass: 'text-indigo-700 dark:text-indigo-300',
   },
@@ -107,7 +121,8 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Soaps & Body Wash',
     titleHi: 'साबुन और बॉडी वॉश',
     categoryId: 'BEAUTY_GROOMING',
-    keywords: ['soap', 'body wash', 'shower gel', 'bath', 'pears', 'dettol'],
+    keywords: ['bathing soap', 'soap bar', 'soap pack', 'body wash', 'shower gel', 'pears soap'],
+    excludeKeywords: ['rack', 'hook', 'holder', 'towel', 'stand', 'dispenser', 'washing machine'],
     bgClass: 'bg-pink-50/80 dark:bg-pink-950/25 border-pink-200/70 dark:border-pink-800/40',
     accentClass: 'text-pink-700 dark:text-pink-300',
   },
@@ -116,7 +131,8 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Detergents & Laundry',
     titleHi: 'डिटर्जेंट और लॉन्ड्री',
     categoryId: 'GROCERY',
-    keywords: ['detergent', 'liquid', 'washing', 'surf', 'ariel', 'tide', 'laundry', 'clean'],
+    keywords: ['detergent', 'surf excel', 'ariel', 'laundry liquid', 'matic liquid'],
+    excludeKeywords: ['laptop', 'keyboard', 'electronic', 'brush', 'kit', 'collagen', 'supplement'],
     bgClass: 'bg-blue-50/80 dark:bg-blue-950/25 border-blue-200/70 dark:border-blue-800/40',
     accentClass: 'text-blue-700 dark:text-blue-300',
   },
@@ -125,7 +141,9 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Laptops & Tablets',
     titleHi: 'लैपटॉप और टैबलेट',
     categoryId: 'LAPTOPS_COMPUTERS',
-    keywords: ['laptop', 'macbook', 'tablet', 'ipad', 'lenovo', 'hp', 'dell', 'asus'],
+    keywords: ['laptop', 'macbook', 'notebook', 'ipad', 'tablet', 'ideapad', 'vivobook'],
+    excludeKeywords: ['brush', 'cleaner', 'stand', 'sleeve', 'bag', 'keyboard cover', 'cooling pad', 'skin'],
+    minPrice: 8000,
     bgClass: 'bg-orange-50/75 dark:bg-orange-950/25 border-orange-200/70 dark:border-orange-800/40',
     accentClass: 'text-orange-700 dark:text-orange-300',
   },
@@ -134,7 +152,9 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Audio & Earbuds',
     titleHi: 'ऑडियो और ईयरबड्स',
     categoryId: 'AUDIO_HEADPHONES',
-    keywords: ['earbuds', 'headphone', 'speaker', 'sony', 'boat', 'jbl', 'anc'],
+    keywords: ['earbuds', 'headphones', 'bluetooth speaker', 'soundbar', 'neckband', 'wh-1000xm'],
+    excludeKeywords: ['cleaning', 'cleaner', 'brush', 'kit', 'case', 'cover', 'pouch'],
+    minPrice: 400,
     bgClass: 'bg-fuchsia-50/75 dark:bg-fuchsia-950/25 border-fuchsia-200/70 dark:border-fuchsia-800/40',
     accentClass: 'text-fuchsia-700 dark:text-fuchsia-300',
   },
@@ -143,7 +163,9 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Smartwatches',
     titleHi: 'स्मार्टवॉच',
     categoryId: 'SMART_HOME_WATCHES',
-    keywords: ['smartwatch', 'watch', 'titan', 'noise', 'fire-boltt', 'amazfit'],
+    keywords: ['smartwatch', 'smart watch', 'amoled', 'amazfit', 'fire-boltt', 'noise'],
+    excludeKeywords: ['earbuds', 'strap', 'band only', 'cable', 'charger', 'glass'],
+    minPrice: 800,
     bgClass: 'bg-lime-50/75 dark:bg-lime-950/25 border-lime-200/70 dark:border-lime-800/40',
     accentClass: 'text-lime-700 dark:text-lime-300',
   },
@@ -152,7 +174,9 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Luggage & Backpacks',
     titleHi: 'लगेज और बैकपैक',
     categoryId: 'LUGGAGE_BAGS',
-    keywords: ['trolley', 'backpack', 'luggage', 'bag', 'mokobara', 'safari', 'american tourister'],
+    keywords: ['trolley', 'suitcase', 'cabin luggage', 'backpack', 'duffel bag', 'mokobara', 'safari', 'american tourister'],
+    excludeKeywords: ['garbage', 'trash', 'dustbin', 'laundry bag', 'polybag'],
+    minPrice: 400,
     bgClass: 'bg-stone-100/90 dark:bg-stone-900/80 border-stone-200/80 dark:border-stone-800',
     accentClass: 'text-stone-700 dark:text-stone-300',
   },
@@ -161,7 +185,8 @@ const SHOWCASE_CATEGORIES: CategoryShowcaseConfig[] = [
     titleEn: 'Fitness & Gym',
     titleHi: 'फिटनेस और जिम',
     categoryId: 'SPORTS_FITNESS',
-    keywords: ['dumbbell', 'yoga', 'gym', 'fitness', 'protein', 'skipping'],
+    keywords: ['dumbbell', 'yoga mat', 'home gym', 'kettlebell', 'skipping rope', 'whey protein'],
+    excludeKeywords: ['bag', 'bottle', 'towel'],
     bgClass: 'bg-teal-50/75 dark:bg-teal-950/25 border-teal-200/70 dark:border-teal-800/40',
     accentClass: 'text-teal-700 dark:text-teal-300',
   },
@@ -191,23 +216,36 @@ export function HomeCategoryShowcase({ deals }: HomeCategoryShowcaseProps) {
 
   const formatINR = (num: number) => '₹' + Math.round(num).toLocaleString('en-IN');
 
-  // Pre-match 2 real deals per category card (keyword match first, fallback to categoryId)
+  // Pre-match 2 exact products per category card (strict keyword + exclusion + minPrice filter)
   const cardsWithProducts = useMemo(() => {
     return SHOWCASE_CATEGORIES.map((cfg) => {
       const keywordMatches = deals.filter((d) => {
+        if (!d.imageUrl) return false;
+        if (cfg.minPrice && d.currentPrice < cfg.minPrice) return false;
         const lower = d.title.toLowerCase();
+        if (cfg.excludeKeywords?.some((ex) => lower.includes(ex))) return false;
         return cfg.keywords.some((kw) => lower.includes(kw));
       });
 
-      const categoryFallback = deals.filter((d) => d.category === cfg.categoryId);
+      const categoryFallback = deals.filter((d) => {
+        if (!d.imageUrl || d.category !== cfg.categoryId) return false;
+        if (cfg.minPrice && d.currentPrice < cfg.minPrice) return false;
+        const lower = d.title.toLowerCase();
+        if (cfg.excludeKeywords?.some((ex) => lower.includes(ex))) return false;
+        return true;
+      });
+
       const combined = [...keywordMatches, ...categoryFallback];
 
-      // Deduplicate and take top 2 with images
-      const seen = new Set<string>();
+      // Deduplicate by title prefix + id so identical variants don't repeat
+      const seenIds = new Set<string>();
+      const seenTitles = new Set<string>();
       const picked: DealItem[] = [];
       for (const item of combined) {
-        if (!seen.has(item.id) && item.imageUrl) {
-          seen.add(item.id);
+        const titleKey = item.title.toLowerCase().slice(0, 32);
+        if (!seenIds.has(item.id) && !seenTitles.has(titleKey)) {
+          seenIds.add(item.id);
+          seenTitles.add(titleKey);
           picked.push(item);
           if (picked.length >= 2) break;
         }
@@ -266,7 +304,7 @@ export function HomeCategoryShowcase({ deals }: HomeCategoryShowcaseProps) {
                 {language === 'hi' ? card.titleHi : card.titleEn}
               </h3>
               <Link
-                href={`/deals?category=${encodeURIComponent(card.categoryId)}`}
+                href={`/deals?category=${encodeURIComponent(card.categoryId)}&q=${encodeURIComponent(card.keywords[0])}`}
                 className={`text-[11px] font-bold inline-flex items-center gap-0.5 hover:underline shrink-0 ${card.accentClass}`}
               >
                 <span>{language === 'hi' ? 'सभी देखें' : 'View all'}</span>
@@ -280,7 +318,7 @@ export function HomeCategoryShowcase({ deals }: HomeCategoryShowcaseProps) {
                 card.products.map((prod) => (
                   <Link
                     key={prod.id}
-                    href={`/deals?category=${encodeURIComponent(card.categoryId)}`}
+                    href={`/deals?category=${encodeURIComponent(card.categoryId)}&q=${encodeURIComponent(card.keywords[0])}`}
                     className="group rounded-2xl bg-white/90 dark:bg-stone-950/75 border border-white dark:border-stone-800/80 p-2.5 flex flex-col justify-between shadow-2xs hover:shadow-sm transition"
                   >
                     <div className="relative aspect-square w-full rounded-xl bg-white p-1.5 overflow-hidden mb-2">
@@ -289,9 +327,11 @@ export function HomeCategoryShowcase({ deals }: HomeCategoryShowcaseProps) {
                         alt={prod.title}
                         className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       />
-                      <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-extrabold bg-emerald-600 text-white">
-                        -{prod.discountPercentage}%
-                      </span>
+                      {prod.discountPercentage > 0 && (
+                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-extrabold bg-emerald-600 text-white">
+                          -{prod.discountPercentage}%
+                        </span>
+                      )}
                     </div>
                     <div>
                       <p className="text-[11px] font-medium text-stone-700 dark:text-stone-300 line-clamp-1">

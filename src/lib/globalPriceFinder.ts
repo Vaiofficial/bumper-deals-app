@@ -2,6 +2,7 @@ import * as cheerio from 'cheerio';
 import { GlobalSearchResult, SourceCheckStatus, StoreOffer } from '@/types/deal';
 import { extractAsinFromInput, fetchProductByAsin } from '@/lib/asinTracker';
 import { getStoredDeals } from '@/lib/storage';
+import { getCatalogOffers, upsertCatalogOffers } from '@/lib/catalogStorage';
 
 const USER_AGENTS = [
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
@@ -130,6 +131,28 @@ function computeMatchScore(query: string, candidateTitle: string): number {
   return score;
 }
 
+function computeVariantScore(query: string, candidateTitle: string): number {
+  if (isLikelyAccessoryMismatch(query, candidateTitle)) {
+    return 0;
+  }
+  const qTokens = tokenize(query);
+  if (qTokens.length === 0) return 0;
+
+  const tLower = candidateTitle.toLowerCase();
+  const tNormalized = normalizeForMatch(candidateTitle);
+  const tWords = new Set(tokenize(candidateTitle));
+
+  let matched = 0;
+  for (const token of qTokens) {
+    const cleanToken = token.replace(/[-_]/g, '');
+    if (tWords.has(token) || tNormalized.includes(cleanToken) || (token.length >= 4 && tLower.includes(token))) {
+      matched += 1;
+    }
+  }
+  const score = matched / qTokens.length;
+  return score >= 0.4 ? score : 0;
+}
+
 function parseINR(raw: string): number {
   const cleaned = raw.replace(/[^\d.]/g, '');
   const val = parseFloat(cleaned);
@@ -172,7 +195,7 @@ interface StoreSearchOutput {
 
 async function searchLocalDeals(query: string): Promise<StoreSearchOutput> {
   try {
-    const deals = await getStoredDeals();
+    const [deals, catalog] = await Promise.all([getStoredDeals(), getCatalogOffers()]);
     const now = new Date().toISOString();
     const matched: StoreOffer[] = [];
 
@@ -195,11 +218,18 @@ async function searchLocalDeals(query: string): Promise<StoreSearchOutput> {
       }
     }
 
+    for (const item of catalog) {
+      const score = computeMatchScore(query, item.title);
+      if (score >= 0.5) {
+        matched.push({ ...item, matchScore: score });
+      }
+    }
+
     matched.sort((a, b) => a.price - b.price);
     return {
       store: 'Local Deals DB',
       status: matched.length > 0 ? 'ok' : 'no_results',
-      offers: matched.slice(0, 5),
+      offers: matched.slice(0, 20),
     };
   } catch {
     return { store: 'Local Deals DB', status: 'no_results', offers: [] };
@@ -236,7 +266,7 @@ async function searchAmazonIndia(query: string): Promise<StoreSearchOutput> {
     const offers: StoreOffer[] = [];
 
     $('[data-component-type="s-search-result"]').each((_, el) => {
-      if (offers.length >= 8) return;
+      if (offers.length >= 20) return;
       const $el = $(el);
       const asin = $el.attr('data-asin') || '';
       const title = $el.find('h2 a span, h2 span').first().text().trim();
@@ -318,7 +348,7 @@ async function searchFlipkart(query: string): Promise<StoreSearchOutput> {
     const offers: StoreOffer[] = [];
 
     $('[data-id]').each((_, el) => {
-      if (offers.length >= 8) return;
+      if (offers.length >= 20) return;
       const $el = $(el);
       const anchor = $el.find('a[href*="/p/"]').first();
       const href = anchor.attr('href');
@@ -376,7 +406,7 @@ async function searchFlipkart(query: string): Promise<StoreSearchOutput> {
 }
 
 async function searchCroma(query: string): Promise<StoreSearchOutput> {
-  const apiUrl = `https://api.croma.com/searchservices/v1/search?currentPage=0&query=${encodeURIComponent(query)}:relevance&fields=FULL&channel=WEB&channelCode=400049`;
+  const apiUrl = `https://api.croma.com/searchservices/v1/search?currentPage=0&pageSize=24&query=${encodeURIComponent(query)}:relevance&fields=FULL&channel=WEB&channelCode=400049`;
   const now = new Date().toISOString();
 
   try {
@@ -399,7 +429,7 @@ async function searchCroma(query: string): Promise<StoreSearchOutput> {
     const products = Array.isArray(data?.products) ? data.products : [];
     const offers: StoreOffer[] = [];
 
-    for (const p of products.slice(0, 8)) {
+    for (const p of products.slice(0, 20)) {
       const title = String(p?.name || '').trim();
       if (!title) continue;
 
@@ -470,7 +500,7 @@ const KNOWN_WEB_STORES: { domain: string; label: string }[] = [
 ];
 
 async function searchRelianceDigital(query: string): Promise<StoreSearchOutput> {
-  const apiUrl = `https://www.reliancedigital.in/ext/raven-api/catalog/v1.0/products?q=${encodeURIComponent(query)}&page_no=1&page_size=10`;
+  const apiUrl = `https://www.reliancedigital.in/ext/raven-api/catalog/v1.0/products?q=${encodeURIComponent(query)}&page_no=1&page_size=24`;
   const now = new Date().toISOString();
 
   try {
@@ -492,7 +522,7 @@ async function searchRelianceDigital(query: string): Promise<StoreSearchOutput> 
     const items = Array.isArray(data?.items) ? data.items : [];
     const offers: StoreOffer[] = [];
 
-    for (const item of items.slice(0, 8)) {
+    for (const item of items.slice(0, 20)) {
       const title = String(item?.name || '').trim();
       if (!title) continue;
 
@@ -559,7 +589,7 @@ async function searchSnapdeal(query: string): Promise<StoreSearchOutput> {
     const offers: StoreOffer[] = [];
 
     $('.product-tuple-listing').each((_, el) => {
-      if (offers.length >= 6) return;
+      if (offers.length >= 15) return;
       const $el = $(el);
       const title = $el.find('.product-title').first().text().trim();
       if (!title) return;
@@ -845,7 +875,12 @@ export async function searchGlobalProductPrices(rawInput: string): Promise<Globa
     }
   }
 
-  // 5. Related product recommendations from local deals catalog (same brand/category/keywords, different item)
+  // 5. Auto-index discovered offers into the evergreen internet catalog (non-blocking)
+  if (offers.length > 0) {
+    void upsertCatalogOffers(offers.slice(0, 20));
+  }
+
+  // 6. Related product recommendations from local deals + evergreen catalog (up to 12 variants/alternatives)
   const recommendations = await getRelatedProductRecommendations(searchQuery, offers[0]?.title);
 
   return {
@@ -865,7 +900,7 @@ export async function getProductSuggestions(partialQuery: string, limit = 6): Pr
   if (q.length < 2) return [];
 
   const qTokens = tokenize(q);
-  const deals = await getStoredDeals();
+  const [deals, catalog] = await Promise.all([getStoredDeals(), getCatalogOffers()]);
   const scored: { title: string; price: number; imageUrl?: string; source: string; score: number }[] = [];
 
   for (const deal of deals) {
@@ -881,6 +916,24 @@ export async function getProductSuggestions(partialQuery: string, limit = 6): Pr
         price: deal.currentPrice,
         imageUrl: deal.imageUrl,
         source: deal.brandName || 'BumperDeals',
+        score,
+      });
+    }
+  }
+
+  for (const item of catalog) {
+    const tLower = item.title.toLowerCase();
+    let hits = 0;
+    for (const t of qTokens) {
+      if (tLower.includes(t)) hits += 1;
+    }
+    if (hits > 0) {
+      const score = hits / Math.max(1, qTokens.length) + (tLower.startsWith(q) ? 0.5 : 0);
+      scored.push({
+        title: shortenTitleForSearch(item.title),
+        price: item.price,
+        imageUrl: item.imageUrl,
+        source: item.store,
         score,
       });
     }
@@ -902,40 +955,57 @@ export async function getProductSuggestions(partialQuery: string, limit = 6): Pr
 
 async function getRelatedProductRecommendations(query: string, excludeTitle?: string): Promise<StoreOffer[]> {
   try {
-    const deals = await getStoredDeals();
+    const [deals, catalog] = await Promise.all([getStoredDeals(), getCatalogOffers()]);
     const qTokens = tokenize(query);
     if (qTokens.length === 0) return [];
     const now = new Date().toISOString();
     const excludeLower = (excludeTitle || '').toLowerCase();
 
-    const scored: { deal: (typeof deals)[number]; overlap: number }[] = [];
+    const scored: { offer: StoreOffer; score: number }[] = [];
     for (const deal of deals) {
       const tLower = deal.title.toLowerCase();
       if (excludeLower && tLower === excludeLower) continue;
-      if (isLikelyAccessoryMismatch(query, deal.title)) continue;
-
-      let overlap = 0;
-      for (const token of qTokens) {
-        if (tLower.includes(token)) overlap += 1;
-      }
-      if (overlap >= 1) {
-        scored.push({ deal, overlap });
+      const score = computeVariantScore(query, deal.title);
+      if (score > 0) {
+        scored.push({
+          score: score + (deal.ratingCount ? Math.min(0.2, Math.log10(deal.ratingCount + 1) * 0.05) : 0),
+          offer: {
+            store: deal.brandName || 'BumperDeals',
+            title: deal.title,
+            price: deal.currentPrice,
+            originalPrice: deal.originalPrice,
+            discountPercentage: deal.discountPercentage,
+            url: deal.url,
+            imageUrl: deal.imageUrl,
+            rating: deal.rating,
+            inStock: deal.isAvailable,
+            lastCheckedAt: deal.lastCheckedAt || now,
+          },
+        });
       }
     }
 
-    scored.sort((a, b) => b.overlap - a.overlap || (b.deal.ratingCount || 0) - (a.deal.ratingCount || 0));
-    return scored.slice(0, 4).map(({ deal }) => ({
-      store: deal.brandName || 'BumperDeals',
-      title: deal.title,
-      price: deal.currentPrice,
-      originalPrice: deal.originalPrice,
-      discountPercentage: deal.discountPercentage,
-      url: deal.url,
-      imageUrl: deal.imageUrl,
-      rating: deal.rating,
-      inStock: deal.isAvailable,
-      lastCheckedAt: deal.lastCheckedAt || now,
-    }));
+    for (const item of catalog) {
+      const tLower = item.title.toLowerCase();
+      if (excludeLower && tLower === excludeLower) continue;
+      const score = computeVariantScore(query, item.title);
+      if (score > 0) {
+        scored.push({ score, offer: item });
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    const seen = new Set<string>();
+    const unique: StoreOffer[] = [];
+    for (const s of scored) {
+      const key = s.offer.title.toLowerCase().slice(0, 40);
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(s.offer);
+        if (unique.length >= 12) break;
+      }
+    }
+    return unique;
   } catch {
     return [];
   }

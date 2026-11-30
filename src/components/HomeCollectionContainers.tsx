@@ -16,6 +16,8 @@ interface CollectionConfig {
   titleHi: string;
   categoryId: CategoryId;
   keywords: string[];
+  excludeKeywords?: string[];
+  minPrice?: number;
   fallbackBadgePct: number;
 }
 
@@ -25,7 +27,9 @@ const COLLECTIONS: CollectionConfig[] = [
     titleEn: 'Latest Smartphones',
     titleHi: 'लेटेस्ट स्मार्टफोन',
     categoryId: 'MOBILES',
-    keywords: ['smartphone', '5g', 'mobile', 'iphone', 'galaxy', 'oneplus', 'redmi'],
+    keywords: ['smartphone', '5g', 'iphone', 'galaxy', 'oneplus', 'redmi', 'iqoo', 'poco', 'realme'],
+    excludeKeywords: ['holder', 'stand', 'adapter', 'cable', 'cover', 'case', 'glass', 'charger', 'power bank', 'powerbank', 'earbuds', 'tripod', 'tablet', 'ipad'],
+    minPrice: 5000,
     fallbackBadgePct: 35,
   },
   {
@@ -33,7 +37,9 @@ const COLLECTIONS: CollectionConfig[] = [
     titleEn: 'Headphones & Earbuds',
     titleHi: 'हेडफोन और ईयरबड्स',
     categoryId: 'AUDIO_HEADPHONES',
-    keywords: ['headphone', 'earbud', 'tws', 'anc', 'sony', 'boat', 'jbl'],
+    keywords: ['earbuds', 'headphones', 'earphone', 'neckband', 'wh-1000xm', 'tws', 'headset'],
+    excludeKeywords: ['cleaning', 'cleaner', 'brush', 'kit', 'case', 'cover', 'dog', 'speaker', 'deodorant', 'perfume', 'helmet', 'power bank', 'powerbank', 'mah', 'charger', 'adapter', 'cable', 'holder', 'stand'],
+    minPrice: 400,
     fallbackBadgePct: 65,
   },
   {
@@ -41,7 +47,9 @@ const COLLECTIONS: CollectionConfig[] = [
     titleEn: 'Gadgets',
     titleHi: 'टेक गैजेट्स',
     categoryId: 'ELECTRONICS',
-    keywords: ['gadget', 'camera', 'powerbank', 'ssd', 'charger', 'adapter', 'mouse'],
+    keywords: ['power bank', 'powerbank', 'ssd', 'webcam', 'mouse', 'keyboard', 'camera', 'usb hub'],
+    excludeKeywords: ['tap', 'kitchen', 'cleaning', 'cleaner', 'brush', 'enclosure'],
+    minPrice: 300,
     fallbackBadgePct: 60,
   },
   {
@@ -49,7 +57,9 @@ const COLLECTIONS: CollectionConfig[] = [
     titleEn: 'Bags & Trolleys',
     titleHi: 'बैग्स और ट्रॉली',
     categoryId: 'LUGGAGE_BAGS',
-    keywords: ['trolley', 'luggage', 'backpack', 'bag', 'mokobara', 'safari', 'samsonite'],
+    keywords: ['trolley', 'luggage', 'suitcase', 'laptop backpack', 'duffle bag', 'duffel bag', 'mokobara', 'safari', 'samsonite'],
+    excludeKeywords: ['garbage', 'trash', 'dustbin', 'saree', 'storage', 'laundry', 'polybag'],
+    minPrice: 400,
     fallbackBadgePct: 70,
   },
   {
@@ -57,7 +67,9 @@ const COLLECTIONS: CollectionConfig[] = [
     titleEn: 'Washing Machines',
     titleHi: 'वॉशिंग मशीन',
     categoryId: 'TVS_APPLIANCES',
-    keywords: ['washing machine', 'washer', 'front load', 'top load'],
+    keywords: ['washing machine', 'front load', 'top load', 'semi automatic'],
+    excludeKeywords: ['cleaner', 'descaling', 'liquid', 'cover', 'stand', 'pipe', 'tablet'],
+    minPrice: 6000,
     fallbackBadgePct: 40,
   },
   {
@@ -65,7 +77,9 @@ const COLLECTIONS: CollectionConfig[] = [
     titleEn: 'Laptops',
     titleHi: 'लैपटॉप्स',
     categoryId: 'LAPTOPS_COMPUTERS',
-    keywords: ['laptop', 'macbook', 'notebook', 'lenovo', 'hp', 'dell', 'asus'],
+    keywords: ['laptop', 'macbook', 'notebook', 'ideapad', 'vivobook', 'thinkpad'],
+    excludeKeywords: ['cleaning', 'cleaner', 'brush', 'stand', 'tabletop', 'sleeve', 'bag', 'kit', 'cooling pad'],
+    minPrice: 15000,
     fallbackBadgePct: 35,
   },
   {
@@ -73,7 +87,9 @@ const COLLECTIONS: CollectionConfig[] = [
     titleEn: 'Refrigerators',
     titleHi: 'रेफ्रिजरेटर',
     categoryId: 'TVS_APPLIANCES',
-    keywords: ['refrigerator', 'fridge', 'double door', 'frost free'],
+    keywords: ['refrigerator', 'double door', 'single door', 'direct cool', 'frost free'],
+    excludeKeywords: ['storage', 'container', 'box', 'tray', 'mat', 'cover', 'stand', 'organizer'],
+    minPrice: 8000,
     fallbackBadgePct: 35,
   },
   {
@@ -81,7 +97,9 @@ const COLLECTIONS: CollectionConfig[] = [
     titleEn: 'Smart Watches',
     titleHi: 'स्मार्टवॉच',
     categoryId: 'SMART_HOME_WATCHES',
-    keywords: ['smartwatch', 'smart watch', 'watch', 'amoled', 'titan', 'amazfit', 'noise'],
+    keywords: ['smartwatch', 'smart watch'],
+    excludeKeywords: ['earbuds', 'analog', 'roller', 'cleaner', 'strap', 'cable', 'glass', 'smartphone', '5g', 'tablet'],
+    minPrice: 800,
     fallbackBadgePct: 75,
   },
   {
@@ -89,7 +107,9 @@ const COLLECTIONS: CollectionConfig[] = [
     titleEn: 'Smart TVs & Appliances',
     titleHi: 'स्मार्ट टीवी और उपकरण',
     categoryId: 'TVS_APPLIANCES',
-    keywords: ['smart tv', '4k', 'qled', 'air conditioner', 'inverter', 'tv'],
+    keywords: ['smart tv', '4k', 'qled', 'google tv', 'air conditioner', 'split ac'],
+    excludeKeywords: ['cleaner', 'dumbbell', 'remote', 'stand', 'mount', 'cable'],
+    minPrice: 7000,
     fallbackBadgePct: 45,
   },
   {
@@ -97,7 +117,9 @@ const COLLECTIONS: CollectionConfig[] = [
     titleEn: 'Home & Kitchen',
     titleHi: 'होम और किचन',
     categoryId: 'HOME_KITCHEN',
-    keywords: ['kitchen', 'cookware', 'air fryer', 'mixer', 'prestige', 'philips'],
+    keywords: ['air fryer', 'mixer grinder', 'cookware', 'pressure cooker', 'electric kettle', 'induction', 'knife set'],
+    excludeKeywords: ['hook', 'garbage', 'mobile holder', 'tap'],
+    minPrice: 250,
     fallbackBadgePct: 55,
   },
 ];
@@ -118,18 +140,31 @@ export function HomeCollectionContainers({ deals }: HomeCollectionContainersProp
   const populatedCollections = useMemo(() => {
     return COLLECTIONS.map((cfg) => {
       const keywordMatches = deals.filter((d) => {
+        if (!d.imageUrl) return false;
+        if (cfg.minPrice && d.currentPrice < cfg.minPrice) return false;
         const lower = d.title.toLowerCase();
+        if (cfg.excludeKeywords?.some((ex) => lower.includes(ex))) return false;
         return cfg.keywords.some((kw) => lower.includes(kw));
       });
 
-      const categoryFallback = deals.filter((d) => d.category === cfg.categoryId);
+      const categoryFallback = deals.filter((d) => {
+        if (!d.imageUrl || d.category !== cfg.categoryId) return false;
+        if (cfg.minPrice && d.currentPrice < cfg.minPrice) return false;
+        const lower = d.title.toLowerCase();
+        if (cfg.excludeKeywords?.some((ex) => lower.includes(ex))) return false;
+        return true;
+      });
+
       const combined = [...keywordMatches, ...categoryFallback];
 
-      const seen = new Set<string>();
+      const seenIds = new Set<string>();
+      const seenTitles = new Set<string>();
       const products: DealItem[] = [];
       for (const item of combined) {
-        if (!seen.has(item.id) && item.imageUrl) {
-          seen.add(item.id);
+        const tk = item.title.toLowerCase().slice(0, 32);
+        if (!seenIds.has(item.id) && !seenTitles.has(tk)) {
+          seenIds.add(item.id);
+          seenTitles.add(tk);
           products.push(item);
           if (products.length >= 5) break;
         }
@@ -206,7 +241,7 @@ export function HomeCollectionContainers({ deals }: HomeCollectionContainersProp
             {col.products.map((prod) => (
               <Link
                 key={prod.id}
-                href={`/deals?category=${encodeURIComponent(col.categoryId)}`}
+                href={`/deals?category=${encodeURIComponent(col.categoryId)}&q=${encodeURIComponent(col.keywords[0])}`}
                 className="group rounded-2xl bg-white/95 dark:bg-stone-950/80 border border-emerald-100 dark:border-stone-800/90 p-3 flex flex-col justify-between shadow-2xs hover:shadow-md hover:-translate-y-0.5 hover:border-emerald-400/60 transition-all"
               >
                 <div>
@@ -216,9 +251,11 @@ export function HomeCollectionContainers({ deals }: HomeCollectionContainersProp
                       alt={prod.title}
                       className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                     />
-                    <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-emerald-600 text-white">
-                      -{prod.discountPercentage}%
-                    </span>
+                    {prod.discountPercentage > 0 && (
+                      <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-extrabold bg-emerald-600 text-white">
+                        -{prod.discountPercentage}%
+                      </span>
+                    )}
                   </div>
 
                   <p className="text-xs font-semibold text-stone-800 dark:text-stone-200 line-clamp-2 leading-snug">
@@ -251,7 +288,7 @@ export function HomeCollectionContainers({ deals }: HomeCollectionContainersProp
           {/* Bottom View All CTA */}
           <div className="relative z-10 mt-4 flex justify-end">
             <Link
-              href={`/deals?category=${encodeURIComponent(col.categoryId)}`}
+              href={`/deals?category=${encodeURIComponent(col.categoryId)}&q=${encodeURIComponent(col.keywords[0])}`}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition"
             >
               <span>{language === 'hi' ? 'सभी देखें' : 'View All'}</span>

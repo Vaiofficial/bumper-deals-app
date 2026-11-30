@@ -1,5 +1,6 @@
 import React from 'react';
 import { getStoredDeals } from '@/lib/storage';
+import { getCatalogOffers } from '@/lib/catalogStorage';
 import DealsClientView from '../DealsClientView';
 import { CategoryId } from '@/types/deal';
 
@@ -10,12 +11,16 @@ interface DealsPageProps {
 }
 
 export default async function DealsPage({ searchParams }: DealsPageProps) {
-  const initialDeals = await getStoredDeals();
+  const [initialDeals, catalogOffers] = await Promise.all([
+    getStoredDeals(),
+    getCatalogOffers(),
+  ]);
   const params = await searchParams;
 
   return (
     <DealsClientView
       initialDeals={initialDeals}
+      catalogOffers={catalogOffers}
       mode="deals"
       initialCategory={(params?.category as CategoryId) || 'ALL'}
       initialIntent={params?.intent || 'all'}

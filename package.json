@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "scrape:deals": "tsx scripts/update-deals.ts"
+    "scrape:deals": "tsx scripts/update-deals.ts",
+    "seed:catalog": "tsx scripts/seed-catalog.ts"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.5",
