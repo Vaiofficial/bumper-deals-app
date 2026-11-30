@@ -9,7 +9,8 @@ import {
   ShieldCheck, 
   ShoppingBag,
   Check,
-  CheckCircle2
+  CheckCircle2,
+  Globe
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -28,9 +29,10 @@ import { useSavedCart } from '@/context/SavedCartContext';
 interface PriceHistoryModalProps {
   deal: DealItem | null;
   onClose: () => void;
+  onCompareGlobal?: (query: string) => void;
 }
 
-export function PriceHistoryModal({ deal, onClose }: PriceHistoryModalProps) {
+export function PriceHistoryModal({ deal, onClose, onCompareGlobal }: PriceHistoryModalProps) {
   const { addToCart, isInCart, removeFromCart } = useSavedCart();
   const [activeTimeframe, setActiveTimeframe] = useState<'30D' | '60D' | '90D'>('90D');
 
@@ -244,6 +246,18 @@ export function PriceHistoryModal({ deal, onClose }: PriceHistoryModalProps) {
             <ShoppingBag className="w-4 h-4" />
             <span>{isSaved ? 'In Vault Bag' : 'Save to Bag'}</span>
           </button>
+
+          {onCompareGlobal && (
+            <button
+              type="button"
+              onClick={() => onCompareGlobal(deal.asin || deal.title)}
+              className="px-3.5 py-3 rounded-2xl text-xs sm:text-sm font-semibold border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 transition flex items-center gap-1.5"
+              title="Find lowest price across all stores on the web"
+            >
+              <Globe className="w-4 h-4" />
+              <span className="hidden sm:inline">Web Lowest</span>
+            </button>
+          )}
 
           <a
             href={injectAffiliateTag(deal.url)}

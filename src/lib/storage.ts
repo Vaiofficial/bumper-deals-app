@@ -45,11 +45,25 @@ export async function saveDeals(newDeals: DealItem[]): Promise<DealItem[]> {
       }
     }
 
-    // Upsert new fresh deals
+    // Upsert new fresh deals while preserving & appending real priceHistory snapshots
+    const nowIso = new Date().toISOString();
     for (const deal of newDeals) {
+      const prev = dealMap.get(deal.id);
+      const prevHistory = prev?.priceHistory ? [...prev.priceHistory] : [];
+      const lastPoint = prevHistory[prevHistory.length - 1];
+      const hoursSinceLast = lastPoint
+        ? (now - new Date(lastPoint.timestamp).getTime()) / (1000 * 60 * 60)
+        : 999;
+
+      if (!lastPoint || lastPoint.price !== deal.currentPrice || hoursSinceLast >= 12) {
+        prevHistory.push({ timestamp: nowIso, price: deal.currentPrice });
+      }
+
       dealMap.set(deal.id, {
         ...deal,
-        lastCheckedAt: new Date().toISOString(),
+        discoveredAt: prev?.discoveredAt || deal.discoveredAt || nowIso,
+        lastCheckedAt: nowIso,
+        priceHistory: prevHistory.slice(-90),
       });
     }
 

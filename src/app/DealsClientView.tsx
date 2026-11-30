@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   Flame, 
   ExternalLink, 
@@ -44,12 +46,12 @@ import {
   Send,
   MessageCircle,
   HelpCircle,
-  Clock
+  Clock,
+  Globe
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { DealItem, CategoryId, BudgetFilter } from '@/types/deal';
 import { PriceHistoryModal } from '@/components/PriceHistoryModal';
-import { WishlistTracker } from '@/components/WishlistTracker';
 import { SavedCartDrawer } from '@/components/SavedCartDrawer';
 import { useSavedCart } from '@/context/SavedCartContext';
 import { injectAffiliateTag } from '@/lib/affiliate';
@@ -89,6 +91,7 @@ interface DealsClientViewProps {
 }
 
 export default function DealsClientView({ initialDeals }: DealsClientViewProps) {
+  const router = useRouter();
   const [deals, setDeals] = useState<DealItem[]>(initialDeals);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -102,7 +105,6 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
   const [onlyBankOffers, setOnlyBankOffers] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'discount' | 'latest' | 'savings' | 'price-asc' | 'price-desc'>('discount');
   const [selectedDealForHistory, setSelectedDealForHistory] = useState<DealItem | null>(null);
-  const [showWishlistSection, setShowWishlistSection] = useState(false);
   const [showCartDrawer, setShowCartDrawer] = useState(false);
   const [copiedDealId, setCopiedDealId] = useState<string | null>(null);
   const [copiedAppUrl, setCopiedAppUrl] = useState(false);
@@ -514,63 +516,79 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
             </div>
           </div>
 
-          {/* Second Row: Actions Bar (Scan, Wishlist, Theme, Share, Vault Bag) - Fitting Entire Width */}
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2 pb-2.5 pt-0.5 border-b border-stone-200/50 dark:border-stone-800/50">
-            {/* Scan deals */}
-            <button
-              onClick={triggerManualScan}
-              disabled={refreshing}
-              title="Refresh latest deals"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2.5 rounded-xl text-xs font-semibold bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800 transition active:scale-95 shadow-2xs"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-orange-500' : ''}`} />
-              <span className="truncate">{refreshing ? 'Scanning...' : 'Scan'}</span>
-            </button>
+          {/* Second Row: Unified Command & Utility Bar */}
+          <div className="flex items-center justify-between gap-2 pb-2.5 pt-1 border-b border-stone-200/60 dark:border-stone-800/60">
+            {/* Left: Primary Navigation & Deal Tools */}
+            <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-stone-100/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800/90 overflow-x-auto no-scrollbar">
+              {/* Scan deals */}
+              <button
+                onClick={triggerManualScan}
+                disabled={refreshing}
+                title="Refresh latest deals"
+                className="inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 hover:text-stone-950 dark:hover:text-white transition-all active:scale-95 shrink-0 disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-orange-500' : 'text-stone-500 dark:text-stone-400'}`} />
+                <span>{refreshing ? 'Scanning...' : 'Scan'}</span>
+              </button>
 
-            {/* Wishlist tracker toggle */}
-            <button
-              onClick={() => setShowWishlistSection(!showWishlistSection)}
-              title="Wishlist Price Drop Tracker"
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-2.5 rounded-xl text-xs font-semibold border transition active:scale-95 shadow-2xs ${
-                showWishlistSection
-                  ? 'bg-orange-500/10 text-orange-600 border-orange-500/30'
-                  : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
-              }`}
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              <span className="truncate">Wishlist</span>
-            </button>
+              <div className="w-px h-4 bg-stone-200 dark:bg-stone-800 shrink-0" />
 
-            {/* Theme toggle */}
-            <button
-              onClick={toggleTheme}
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              className="inline-flex items-center justify-center p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition active:scale-95 shadow-2xs"
-            >
-              {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-stone-700" />}
-            </button>
+              {/* Global Price Finder link */}
+              <Link
+                href="/tracker"
+                title="Search lowest price across the web & track real price history"
+                className="inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-xs transition-all active:scale-95 shrink-0"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-200 animate-pulse shrink-0" />
+                <Globe className="w-3.5 h-3.5 shrink-0" />
+                <span>Global Price</span>
+              </Link>
 
-            {/* Share link button */}
-            <button
-              onClick={handleCopyAppUrl}
-              title="Share BumperDeals"
-              className="inline-flex items-center justify-center p-2 rounded-xl bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition active:scale-95 shadow-2xs"
-            >
-              {copiedAppUrl ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
-            </button>
+              <div className="w-px h-4 bg-stone-200 dark:bg-stone-800 shrink-0" />
 
-            {/* Express Vault Bag Button (Highlight & Stretched) */}
-            <button
-              onClick={() => setShowCartDrawer(true)}
-              type="button"
-              className="flex-1.5 inline-flex items-center justify-center gap-1.5 py-1.5 sm:py-2 px-3 rounded-xl bg-stone-950 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-stone-950 text-xs font-semibold shadow-xs transition-all active:scale-[0.98]"
-            >
-              <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-              <span className="font-bold truncate">Bag</span>
-              <span className="inline-flex items-center justify-center min-w-[18px] h-4.5 px-1 rounded-full text-[10px] font-mono font-bold bg-orange-600 text-white tabular-nums shrink-0">
-                {cart.length}
-              </span>
-            </button>
+              {/* Wishlist tracker link */}
+              <Link
+                href="/wishlist"
+                title="Wishlist Price Drop Tracker"
+                className="inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-xl text-xs font-semibold text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 hover:text-stone-950 dark:hover:text-white transition-all active:scale-95 shrink-0"
+              >
+                <Bookmark className="w-3.5 h-3.5 text-orange-500" />
+                <span>Wishlist</span>
+              </Link>
+            </div>
+
+            {/* Right: Utilities & Vault Bag */}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="hidden xs:flex sm:flex items-center p-1 rounded-2xl bg-stone-100/90 dark:bg-stone-900/90 border border-stone-200/80 dark:border-stone-800/90">
+                <button
+                  onClick={toggleTheme}
+                  title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                  className="inline-flex items-center justify-center p-1.5 rounded-xl text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 transition active:scale-95"
+                >
+                  {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-stone-700" />}
+                </button>
+                <button
+                  onClick={handleCopyAppUrl}
+                  title="Share BumperDeals"
+                  className="inline-flex items-center justify-center p-1.5 rounded-xl text-stone-700 dark:text-stone-300 hover:bg-white dark:hover:bg-stone-800 transition active:scale-95"
+                >
+                  {copiedAppUrl ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+
+              {/* Express Vault Bag Button */}
+              <button
+                onClick={() => setShowCartDrawer(true)}
+                type="button"
+                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 sm:px-3.5 rounded-2xl bg-stone-950 hover:bg-stone-800 dark:bg-white dark:hover:bg-stone-200 text-white dark:text-stone-950 text-xs font-semibold shadow-sm transition-all active:scale-[0.98]"
+              >
+                <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                <span className="font-bold hidden sm:inline">Bag</span>
+                <span className="inline-flex items-center justify-center min-w-[18px] h-4.5 px-1 rounded-full text-[10px] font-mono font-bold bg-orange-600 text-white tabular-nums shrink-0">
+                  {cart.length}
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Third Row: Quick-Intent Filter Pills */}
@@ -606,13 +624,6 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
         <h1 className="sr-only">
           DropVault: Live Amazon India Deals, Discount Offers, Coupons & 90-Day Price Tracker
         </h1>
-        
-        {/* Wishlist Price Tracker (when opened) */}
-        {showWishlistSection && (
-          <div className="mb-8">
-            <WishlistTracker />
-          </div>
-        )}
 
         {/* METRIC HIGHLIGHTS CARDS (DropVault Bento Stat Cards - Strictly 4 in a single horizontal row) */}
         <div className="grid grid-cols-4 gap-2 sm:gap-4 mb-8 w-full" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
@@ -1619,15 +1630,12 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50 dark:bg-stone-900 border border-stone-200/80 dark:border-stone-800">
                   <span>Wishlist Price Tracker</span>
-                  <button
-                    onClick={() => {
-                      setShowWishlistSection(true);
-                      window.scrollTo({ top: 200, behavior: 'smooth' });
-                    }}
+                  <Link
+                    href="/wishlist"
                     className="text-[11px] font-mono text-orange-600 dark:text-orange-400 font-semibold hover:underline"
                   >
                     Open Tracker →
-                  </button>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -1657,6 +1665,10 @@ export default function DealsClientView({ initialDeals }: DealsClientViewProps) 
       <PriceHistoryModal
         deal={selectedDealForHistory}
         onClose={() => setSelectedDealForHistory(null)}
+        onCompareGlobal={(q) => {
+          setSelectedDealForHistory(null);
+          router.push(`/tracker?q=${encodeURIComponent(q)}`);
+        }}
       />
 
       {/* Slide-over Express Vault Bag Drawer */}

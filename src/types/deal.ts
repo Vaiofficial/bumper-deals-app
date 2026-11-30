@@ -88,3 +88,63 @@ export type CategoryId =
   | 'BOOKS';
 
 export type BudgetFilter = 'ALL' | 'UNDER_199' | 'UNDER_499' | 'UNDER_999' | 'UNDER_1999' | 'SAVINGS_2000';
+
+export interface StoreOffer {
+  store: string;
+  title: string;
+  price: number;
+  originalPrice?: number;
+  discountPercentage?: number;
+  url: string;
+  imageUrl?: string;
+  rating?: number;
+  inStock: boolean;
+  isLowest?: boolean;
+  matchScore?: number;
+  lastCheckedAt: string;
+}
+
+export interface SourceCheckStatus {
+  store: string;
+  status: 'ok' | 'no_results' | 'blocked';
+  count: number;
+}
+
+export interface GlobalSearchResult {
+  query: string;
+  canonicalTitle: string;
+  imageUrl: string;
+  lowestOffer: StoreOffer | null;
+  offers: StoreOffer[];
+  recommendations?: StoreOffer[];
+  sourcesChecked: SourceCheckStatus[];
+  searchedAt: string;
+}
+
+export interface TrackedPricePoint {
+  timestamp: string;
+  price: number;
+  store: string;
+  url: string;
+  storePrices?: { store: string; price: number }[];
+}
+
+export interface TrackedProduct {
+  id: string;
+  query: string;
+  asin?: string;
+  title: string;
+  imageUrl: string;
+  targetPrice?: number;
+  currentLowestPrice: number;
+  currentLowestStore: string;
+  currentLowestUrl: string;
+  lowestPriceEver: number;
+  highestPriceEver: number;
+  averagePrice: number;
+  isTargetMet: boolean;
+  offers: StoreOffer[];
+  history: TrackedPricePoint[];
+  createdAt: string;
+  lastCheckedAt: string;
+}
