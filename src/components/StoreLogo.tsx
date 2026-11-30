@@ -14,6 +14,7 @@ const STORE_DOMAIN_MAP: { match: string; domain: string; bg: string; abbr: strin
   { match: 'croma', domain: 'croma.com', bg: 'bg-teal-600 text-white', abbr: 'C' },
   { match: 'reliance', domain: 'reliancedigital.in', bg: 'bg-red-600 text-white', abbr: 'RD' },
   { match: 'tatacliq', domain: 'tatacliq.com', bg: 'bg-rose-600 text-white', abbr: 'TC' },
+  { match: 'tata cliq', domain: 'tatacliq.com', bg: 'bg-rose-600 text-white', abbr: 'TC' },
   { match: 'vijay', domain: 'vijaysales.com', bg: 'bg-red-700 text-white', abbr: 'VS' },
   { match: 'jiomart', domain: 'jiomart.com', bg: 'bg-sky-600 text-white', abbr: 'JM' },
   { match: 'myntra', domain: 'myntra.com', bg: 'bg-pink-600 text-white', abbr: 'M' },
@@ -32,6 +33,15 @@ const STORE_DOMAIN_MAP: { match: string; domain: string; bg: string; abbr: strin
   { match: 'dell', domain: 'dell.com', bg: 'bg-blue-600 text-white', abbr: 'D' },
   { match: 'decathlon', domain: 'decathlon.in', bg: 'bg-blue-600 text-white', abbr: 'De' },
   { match: 'firstcry', domain: 'firstcry.com', bg: 'bg-amber-500 text-stone-950', abbr: 'FC' },
+  { match: 'swiggy', domain: 'swiggy.com', bg: 'bg-orange-500 text-white', abbr: 'Sw' },
+  { match: 'zomato', domain: 'zomato.com', bg: 'bg-red-600 text-white', abbr: 'Z' },
+  { match: 'domino', domain: 'dominos.co.in', bg: 'bg-blue-600 text-white', abbr: 'Do' },
+  { match: 'bigbasket', domain: 'bigbasket.com', bg: 'bg-emerald-600 text-white', abbr: 'BB' },
+  { match: 'makemytrip', domain: 'makemytrip.com', bg: 'bg-red-600 text-white', abbr: 'MMT' },
+  { match: 'bookmyshow', domain: 'in.bookmyshow.com', bg: 'bg-rose-600 text-white', abbr: 'BMS' },
+  { match: 'mamaearth', domain: 'mamaearth.in', bg: 'bg-lime-600 text-white', abbr: 'ME' },
+  { match: 'noise', domain: 'gonoise.com', bg: 'bg-stone-900 text-white', abbr: 'N' },
+  { match: 'puma', domain: 'in.puma.com', bg: 'bg-stone-950 text-white', abbr: 'P' },
 ];
 
 export function resolveStoreDomain(store: string, url?: string): { domain: string; bg: string; abbr: string } {

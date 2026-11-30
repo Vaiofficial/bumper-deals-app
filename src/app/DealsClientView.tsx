@@ -721,6 +721,14 @@ export default function DealsClientView({
               </Link>
 
               <Link
+                href="/coupons"
+                className="inline-flex items-center gap-1 py-2 px-2 text-xs sm:text-sm font-bold text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white transition-colors shrink-0"
+              >
+                <span>{language === 'hi' ? 'कूपन' : 'Coupons'}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+              </Link>
+
+              <Link
                 href="/tracker"
                 className="inline-flex items-center gap-1 py-2 px-2 text-xs sm:text-sm font-bold text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white transition-colors shrink-0"
               >

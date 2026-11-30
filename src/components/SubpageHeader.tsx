@@ -9,7 +9,7 @@ import { useSavedCart } from '@/context/SavedCartContext';
 import { SavedCartDrawer } from '@/components/SavedCartDrawer';
 
 interface SubpageHeaderProps {
-  variant: 'tracker' | 'wishlist';
+  variant: 'tracker' | 'wishlist' | 'coupons';
 }
 
 export function SubpageHeader({ variant }: SubpageHeaderProps) {
@@ -61,6 +61,21 @@ export function SubpageHeader({ variant }: SubpageHeaderProps) {
               >
                 <span>{language === 'hi' ? 'डील्स' : 'Deals'}</span>
                 <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+              </Link>
+
+              <Link
+                href="/coupons"
+                className={`relative inline-flex items-center gap-1 py-2 px-2 text-xs sm:text-sm font-bold transition-colors shrink-0 ${
+                  variant === 'coupons'
+                    ? 'text-stone-950 dark:text-white'
+                    : 'text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white'
+                }`}
+              >
+                <span>{language === 'hi' ? 'कूपन' : 'Coupons'}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                {variant === 'coupons' && (
+                  <span className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-stone-950 dark:bg-white" />
+                )}
               </Link>
 
               <Link
